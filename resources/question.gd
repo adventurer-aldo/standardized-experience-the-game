@@ -56,7 +56,7 @@ extends Resource
 @export var attempt_index:= 0
 @export var formulated_variables := []
 @export var attempt_type: String
-@export var is_rush:= false
+@export var is_ambush:= false
 
 func get_types() -> Array:
 	var types = []

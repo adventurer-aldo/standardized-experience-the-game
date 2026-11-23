@@ -9,7 +9,7 @@ class_name Quiz
 @export var end_time:= 0.0
 @export var journey_id:= 0
 @export var saved_grade:= -1.0
-@export var should_rush:= true
+@export var should_ambush:= true
 @export var template:= 0
 
 func get_subject() -> Subject:
@@ -43,7 +43,10 @@ func generate() -> bool:
 	questions.sort_custom(func (question_a: Question, question_b: Question):
 		return question_a.miss_streak > question_b.miss_streak
 	)
-	questions = questions.slice(0, randi() % 10 + 11)
+	var min_questions:= 11
+	if level == 4:
+		min_questions += 20
+	questions = questions.slice(0, randi() % 10 + min_questions)
 	questions.shuffle()
 	for question in questions:
 		var possible_types = question.get_types().filter(func (type: String): 
@@ -51,14 +54,14 @@ func generate() -> bool:
 		)
 		possible_types.shuffle()
 		question.attempt_type = possible_types[0]
-		question.is_rush = false
+		question.is_ambush = false
 		move_question_to_quiz(question, questions.find(question))
 	return questions.size() > 0
 
-func generate_rush_questions() -> void:
-	var questions = get_rush_questions()
+func generate_ambush_questions() -> void:
+	var questions = get_ambush_questions()
 	for question in questions:
-		question.is_rush = true
+		question.is_ambush = true
 		move_question_to_quiz(question, randi() % size())
 	
 func get_questions() -> Array[Question]:
@@ -79,11 +82,11 @@ func post_questions() -> void:
 	)
 	Main.post_questions(questions)
 
-func has_rush_questions() -> bool:
-	var rush_questions = get_questions().filter(func (question: Question):
-		return question.is_rush
+func has_ambush_questions() -> bool:
+	var ambush_questions = get_questions().filter(func (question: Question):
+		return question.is_ambush
 	)
-	return rush_questions.size() > 0
+	return ambush_questions.size() > 0
 
 func get_filtered_questions(block_unsolved_parents:= true) -> Array[Question]:
 	var res:= get_subject().get_questions()
@@ -110,8 +113,8 @@ func get_filtered_questions(block_unsolved_parents:= true) -> Array[Question]:
 	res = res.filter(func (question: Question): return !question.is_level_up_queued)
 	return res
 
-func get_rush_questions() -> Array[Question]:
-	print("Fetching Rush questions")
+func get_ambush_questions() -> Array[Question]:
+	print("Fetching Ambush questions")
 	# Filter based on whether level up will be completed in midst of quiz
 	var all_queued_questions = Main.data.get_questions_with_leveling_due_at(end_time)
 	var questions = all_queued_questions.filter(func (question: Question):

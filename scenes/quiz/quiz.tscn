@@ -17,12 +17,15 @@
 [ext_resource type="FontFile" uid="uid://fwboxxvvu160" path="res://fonts/Allison-Regular.ttf" id="13_wytnh"]
 [ext_resource type="PackedScene" uid="uid://bcekw6rjg6bgo" path="res://scenes/quiz/rush_animation.tscn" id="14_wytnh"]
 [ext_resource type="Texture2D" uid="uid://xw8b0rwj8nqc" path="res://graphics/emb.png" id="14_xjybf"]
+[ext_resource type="Texture2D" uid="uid://uhklhtbp8h03" path="res://Pasted image.png" id="18_pr3ji"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wd8gu"]
-bg_color = Color(0.099396236, 0.012119636, 0.27537695, 1)
+bg_color = Color(0.042929873, 0.104791515, 0.102218635, 1)
+border_width_left = 160
 border_width_top = 250
+border_width_right = 175
 border_width_bottom = 922
-border_color = Color(0.44080004, 0.49931994, 0.76, 1)
+border_color = Color(0.24781108, 0.59272903, 0.44483164, 1)
 border_blend = true
 
 [sub_resource type="Animation" id="Animation_wytnh"]
@@ -61,6 +64,9 @@ _data = {
 &"RESET": SubResource("Animation_wytnh"),
 &"warn": SubResource("Animation_pr3ji")
 }
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_0kcie"]
+blend_mode = 3
 
 [sub_resource type="Animation" id="Animation_jej5b"]
 length = 0.001
@@ -124,6 +130,12 @@ keycode = 83
 
 [sub_resource type="Shortcut" id="Shortcut_cvutw"]
 events = [SubResource("InputEventKey_6oeex")]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wytnh"]
+bg_color = Color(0, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pr3ji"]
+bg_color = Color(0.8219107, 1.8770993e-06, 5.7756904e-07, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wa5n2"]
 bg_color = Color(0, 0, 0.14901961, 0.5764706)
@@ -351,6 +363,93 @@ _data = {
 &"rush": SubResource("Animation_emm6g")
 }
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_f44r3"]
+blend_mode = 2
+
+[sub_resource type="Animation" id="Animation_cvm3b"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:size")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1315, 836)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(-40, -67)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_k44wc"]
+resource_name = "scare"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:size")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.98),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(1315, 836), Vector2(1803, 1012)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.98),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(-40, -67), Vector2(-284, -155)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.91),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_r7au8"]
+_data = {
+&"RESET": SubResource("Animation_cvm3b"),
+&"scare": SubResource("Animation_k44wc")
+}
+
 [node name="Quiz" type="Panel" unique_id=462008531]
 anchors_preset = 15
 anchor_right = 1.0
@@ -378,7 +477,8 @@ libraries/ = SubResource("AnimationLibrary_3wj08")
 
 [node name="RushArrowLoop" type="TextureRect" parent="." unique_id=1489089515]
 visible = false
-modulate = Color(0.101960786, 0.3764706, 0.7921569, 1)
+modulate = Color(0.9999934, 0.18238875, 0.4556558, 0.40784314)
+material = SubResource("CanvasItemMaterial_0kcie")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -541,6 +641,26 @@ text = "Solve"
 [node name="MightBGM" type="AudioStreamPlayer" parent="." unique_id=120394924]
 volume_db = -60.0
 
+[node name="MightBar" type="ProgressBar" parent="." unique_id=503067667]
+visible = false
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -50.138428
+offset_top = 13.0
+offset_right = 610.35767
+offset_bottom = -688.1384
+grow_horizontal = 0
+grow_vertical = 2
+rotation = 1.5707964
+theme_override_styles/background = SubResource("StyleBoxFlat_wytnh")
+theme_override_styles/fill = SubResource("StyleBoxFlat_pr3ji")
+max_value = 20.0
+value = 10.0
+show_percentage = false
+
 [node name="TimeBar" parent="." unique_id=1655604307 instance=ExtResource("12_wytnh")]
 layout_mode = 1
 
@@ -682,6 +802,8 @@ offset_bottom = -750.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+metadata/_edit_lock_ = true
+metadata/_edit_group_ = true
 
 [node name="Bloodsplatter0" type="TextureRect" parent="Blood" unique_id=360450878]
 layout_mode = 0
@@ -707,6 +829,67 @@ offset_right = 1301.0
 offset_bottom = 832.0
 mouse_filter = 2
 texture = ExtResource("12_xjybf")
+
+[node name="Blood2" type="Control" parent="." unique_id=1240110591]
+visible = false
+modulate = Color(1, 0, 0.016666412, 0.43529412)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -482.0
+offset_top = -70.0
+offset_right = -1722.0
+offset_bottom = -750.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/_edit_lock_ = true
+metadata/_edit_group_ = true
+
+[node name="Bloodsplatter0" type="TextureRect" parent="Blood2" unique_id=1960154036]
+layout_mode = 0
+offset_left = 420.99997
+offset_top = 44.0
+offset_right = 1445.0
+offset_bottom = 1068.0
+rotation = -0.36341214
+mouse_filter = 2
+texture = ExtResource("10_ahw1d")
+
+[node name="Bloodsplatter1" type="TextureRect" parent="Blood2" unique_id=650973291]
+layout_mode = 0
+offset_left = 323.0
+offset_top = 76.0
+offset_right = 1347.0
+offset_bottom = 1100.0
+mouse_filter = 2
+texture = ExtResource("11_uhkvd")
+
+[node name="Bloodsplatter2" type="TextureRect" parent="Blood2" unique_id=1419945511]
+layout_mode = 0
+offset_left = 277.0
+offset_top = -192.0
+offset_right = 1301.0
+offset_bottom = 832.0
+mouse_filter = 2
+texture = ExtResource("12_xjybf")
+
+[node name="SkullRush" type="TextureRect" parent="." unique_id=1744507130]
+visible = false
+material = SubResource("CanvasItemMaterial_f44r3")
+layout_mode = 0
+offset_left = -40.0
+offset_top = -67.0
+offset_right = 1275.0
+offset_bottom = 769.0
+mouse_filter = 2
+texture = ExtResource("18_pr3ji")
+metadata/_edit_lock_ = true
+metadata/_edit_group_ = true
+
+[node name="AnimScare" type="AnimationPlayer" parent="SkullRush" unique_id=1583115042]
+libraries/ = SubResource("AnimationLibrary_r7au8")
 
 [connection signal="animation_finished" from="RushLight/Anim" to="." method="_on_anim_animation_finished"]
 [connection signal="animation_finished" from="RushArrowLoop/RushArrowAnim" to="." method="_on_rush_arrow_anim_animation_finished"]

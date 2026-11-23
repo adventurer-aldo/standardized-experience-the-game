@@ -6,12 +6,12 @@
 [ext_resource type="FontFile" uid="uid://b5hv4vumrlxlb" path="res://fonts/ContinuumMedium.ttf" id="3_realq"]
 [ext_resource type="PackedScene" uid="uid://cic476gke6ejk" path="res://scenes/freestyle/subject.tscn" id="5_realq"]
 [ext_resource type="PackedScene" uid="uid://bg238dkkbuae" path="res://scenes/data/back_buton.tscn" id="6_dsjbm"]
-[ext_resource type="AudioStream" uid="uid://g4pc4pv082ab" path="res://audio/tracks/serious_game.ogg" id="7_dsjbm"]
+[ext_resource type="AudioStream" uid="uid://cv5p0d5ixdb6j" path="res://audio/tracks/weave_prep.ogg" id="7_dsjbm"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fqf8e"]
-bg_color = Color(0.90513396, 0.9369275, 0.9893057, 1)
+bg_color = Color(0.10905232, 0.2707475, 0.5304315, 1)
 border_width_bottom = 333
-border_color = Color(0.732702, 0.7801281, 0.84668916, 1)
+border_color = Color(0.120862864, 0.0926095, 0.34254873, 1)
 border_blend = true
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mxjf0"]
@@ -129,18 +129,22 @@ offset_top = 19.0
 offset_right = 179.0
 offset_bottom = 62.0
 
-[node name="SubjectsContainer" type="GridContainer" parent="." unique_id=1178228884]
+[node name="Scroll" type="ScrollContainer" parent="." unique_id=1543430612]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 71.0
+offset_left = 61.0
 offset_top = 114.0
-offset_right = -49.0
+offset_right = -39.0
 offset_bottom = -108.0
 grow_horizontal = 2
 grow_vertical = 2
-columns = 6
+
+[node name="SubjectsContainer" type="HFlowContainer" parent="Scroll" unique_id=763492029]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=2014312309]
 stream = ExtResource("7_dsjbm")
@@ -159,6 +163,7 @@ anchor_bottom = 1.0
 offset_top = -96.0
 grow_horizontal = 2
 grow_vertical = 0
+color = Color(0.071, 0.06, 0.12, 1)
 
 [node name="Label" type="Label" parent="ColorRect" unique_id=35440449]
 layout_mode = 1
@@ -167,7 +172,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
+theme_override_colors/font_color = Color(0.89555794, 0.891364, 0.9175543, 1)
 theme_override_fonts/font = ExtResource("3_realq")
 theme_override_font_sizes/font_size = 43
 text = "Subject Title"

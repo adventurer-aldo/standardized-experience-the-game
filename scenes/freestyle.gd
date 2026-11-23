@@ -19,7 +19,7 @@ func _ready() -> void:
 		subj.subject_id = subject.id
 		subj.focused.connect(change_subject_text)
 		subj.pressed.connect(subject_pressed)
-		$SubjectsContainer.add_child(subj)
+		$Scroll/SubjectsContainer.add_child(subj)
 	)
 
 func change_subject_text(from_subject_id: int) -> void:

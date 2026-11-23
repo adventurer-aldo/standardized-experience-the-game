@@ -11,7 +11,7 @@ func a_text_has_changed(difference: int) -> void:
 	add_to_might.emit(difference)
 
 func set_description(text: String) -> void:
-	if question.is_rush:
+	if question.is_ambush:
 		$ID/Number.text = "X. "
 	else:
 		$ID/Number.text = str(question.attempt_index + 1) + ". "
@@ -44,6 +44,7 @@ func solve() -> bool:
 	var attempts = Array($Attempt.fetch())
 	var answers = question.answer.map(func (answers_dict: Dictionary): return answers_dict["texts"])
 	# Do not care about case if not strict
+	
 	if !is_strict:
 		attempts = attempts.map(func (attempt: String):
 			return attempt.to_lower()
@@ -53,6 +54,7 @@ func solve() -> bool:
 				return answer.to_lower()
 			)
 		)
+	
 	var attempts_copy = attempts.duplicate()
 	var answers_copy = answers.duplicate()
 	
