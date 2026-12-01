@@ -24,12 +24,32 @@ var panic_delay: Timer
 var extraordinary_phase:= -1
 var solved_ids: Array = []
 
+# Correction: the pen goes question by question once the quiz is handed in.
+var correcting:= false
+var graded:= false
+## Enter (or a click) during the correction makes the pen hurry; Shift makes it near-instant.
+var hurry:= false
+## Negative grading: chance that a question takes points off when wrong, per Data.negative_grade.
+const NEGATIVE_CHANCES = [0.0, 0.15, 0.4, 0.2, 1.0]
+const MUSIC_FADE = 0.8
+
 # Apprenticeship
 var apprenticeship: float
 var maximum_apprenticeship: float
 var new_apprenticeship: float
 
 func _input(event: InputEvent) -> void:
+	if correcting:
+		# Answers can't be changed while they're corrected; Enter or a click hurries the pen.
+		var wheel = event is InputEventMouseButton && event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+		if (event is InputEventKey || event is InputEventMouseButton) && !wheel:
+			get_viewport().set_input_as_handled()
+			if event.is_pressed() && !event.is_echo():
+				hurry = true
+				# Shift skips almost straight to the end.
+				var skip = event is InputEventKey && event.keycode == KEY_SHIFT
+				PenMarks.speed_scale = maxf(PenMarks.speed_scale, 200.0 if skip else 5.0)
+		return
 	if event.is_action_pressed("ui_accept"):
 		var tween = get_tree().create_tween()
 		tween.tween_property($ScrollC, "scroll_vertical", $ScrollC.scroll_vertical + 60, 0.2)
@@ -40,7 +60,7 @@ func _process(_delta: float) -> void:
 		$TimeBar.set_time_string(str(int($MightTimer.time_left)) + "s")
 	else:
 		$TimeBar.set_time_string(str(int($Timer.time_left)) + "s")
-	if $Timer.time_left <= 90 && !panic_mode && !rush_mode && !$Timer.is_stopped():
+	if $Timer.time_left <= Quiz.RUSH_SECONDS && !panic_mode && !rush_mode && !$Timer.is_stopped():
 		rush_mode = true
 		rush()
 	$MightBar.value = clamp($MightTimer.time_left, 0.06, $Timer.time_left)
@@ -99,6 +119,7 @@ func add_question(question: Question) -> VBoxContainer:
 	new_attempt.speech = quiz.speech
 	new_attempt.in_journey = quiz.is_in_journey()
 	new_attempt.lock_in = quiz.is_extraordinary()
+	new_attempt.negative = rolls_negative(question)
 	new_attempt.prepare(question)
 	if quiz.is_extraordinary():
 		new_attempt.locked.connect(on_locked.bind(question))
@@ -109,6 +130,16 @@ func add_question(question: Question) -> VBoxContainer:
 	$ScrollC/Elements/Attempts.add_child(new_attempt)
 	return new_attempt
 	
+## Whether this question takes points off when answered wrong (never in Practice).
+## Levels 1 and 2 only touch subjects that allow it; 3 and 4 every subject.
+func rolls_negative(question: Question) -> bool:
+	var level = clampi(Main.data.negative_grade, 0, 4)
+	if level == 0 || quiz.level == 0: return false
+	if level <= 2:
+		var subject = question.get_subject()
+		if subject == null || !subject.allows_negative_grade: return false
+	return randf() < NEGATIVE_CHANCES[level]
+
 func might_increase(value: int) -> void:
 	var new_value = clamp($MightTimer.time_left + value, 0.0, patience)
 	$MightTimer.start(new_value)
@@ -193,6 +224,10 @@ func redo() -> void:
 	rush_mode = false
 	solved_ids = []
 	extraordinary_phase = -1
+	correcting = false
+	graded = false
+	hurry = false
+	PenMarks.speed_scale = 1.0
 	patience = PATIENCE
 	$MightBar.hide()
 	if quiz.is_extraordinary():
@@ -236,6 +271,8 @@ func apply_format() -> void:
 		$ScrollC/Elements/Header.add_child(make_format_line(line))
 	field_edits = {}
 	for field in format.fields:
+		# Hidden by the user's choice, unless something was already written there.
+		if Main.data.hide_quiz_fields && str(quiz.field_values.get(field, "")).is_empty(): continue
 		$ScrollC/Elements/Header.add_child(make_field(field))
 	for line in format.footer_lines:
 		$ScrollC/Elements/Footer.add_child(make_format_line(line))
@@ -341,10 +378,13 @@ func fetch_apprenticeship() -> float:
 	return count_at_tier(gauge_questions(), tier)
 
 func _on_button_pressed() -> void:
+	if correcting || graded: return
 	if quiz.has_ambush_questions() && !rush_mode:
-		$Timer.start(90.1)
+		$Timer.start(Quiz.RUSH_SECONDS + 0.1)
 		return
-		
+	correcting = true
+	get_viewport().gui_release_focus()
+
 	might_mode = false
 	rush_mode = false
 	panic_mode = false
@@ -365,10 +405,7 @@ func _on_button_pressed() -> void:
 	var amount_of_questions = $ScrollC/Elements/Attempts.get_child_count()
 	# The Extraordinary Exam is graded out of every question the subject has.
 	if quiz.is_extraordinary(): amount_of_questions = maxi(quiz.total_questions, amount_of_questions)
-	var grade = 0.0
-	for child in $ScrollC/Elements/Attempts.get_children():
-		var truth = child.solve()
-		if truth: grade += 20.0 / amount_of_questions
+	var grade = await correct_all(20.0 / maxi(amount_of_questions, 1))
 	quiz.post_questions()
 	quiz.saved_grade = grade
 	save_fields()
@@ -377,7 +414,8 @@ func _on_button_pressed() -> void:
 		var journey = Main.data.get_journey(quiz.journey_id)
 		if journey != null: journey.record(quiz, grade)
 	Main.sync()
-	$Grade.text = str(grade).replace('.', ',').substr(0, 4)
+	show_grade(grade)
+	$BGM.volume_db = bgm_volume
 	$BGM.stream = load("res://audio/tracks/score_{rank}.ogg".format({"rank": rank_grade(grade)}))
 	$BGM.play()
 	
@@ -407,6 +445,59 @@ func _on_button_pressed() -> void:
 			set_gauge(tier, fetch_apprenticeship())
 			await get_tree().create_timer(2.0).timeout
 		$ProficiencyAnimation.play("dispose")
+
+# ==============================================================================
+# LIVE CORRECTION — the music fades, then the pen corrects each question in turn (scrolling to
+# it) and writes what it gave; the grade counts up as it goes. The score music plays at the end.
+# ==============================================================================
+var bgm_volume:= 0.0
+
+func correct_all(points_each: float) -> float:
+	await fade_out_music()
+	var grade = 0.0
+	show_grade(0.0)
+	for child in $ScrollC/Elements/Attempts.get_children():
+		if !is_instance_valid(child) || !child.has_method("correct"): continue
+		await scroll_to(child)
+		var outcome: Dictionary = await child.correct()
+		var points = 0.0
+		if outcome["right"]: points = points_each
+		elif child.negative && !outcome["blank"]: points = -points_each
+		await child.write_score(points)
+		grade += points
+		show_grade(maxf(grade, 0.0))
+		if !hurry: await get_tree().create_timer(0.2 / Main.data.correction_speed).timeout
+	correcting = false
+	graded = true
+	PenMarks.speed_scale = 1.0
+	return clampf(grade, 0.0, 20.0)
+
+func fade_out_music() -> void:
+	bgm_volume = $BGM.volume_db
+	var might_volume = $MightBGM.volume_db
+	var tween = create_tween().set_parallel()
+	tween.tween_property($BGM, "volume_db", -40.0, MUSIC_FADE)
+	tween.tween_property($MightBGM, "volume_db", -40.0, MUSIC_FADE)
+	await tween.finished
+	$BGM.stop()
+	$MightBGM.stop()
+	$BGM.volume_db = bgm_volume
+	$MightBGM.volume_db = might_volume
+
+func scroll_to(attempt: Control) -> void:
+	var content: Control = $ScrollC/Elements
+	var target = attempt.global_position.y - content.global_position.y - 60.0
+	target = clampf(target, 0.0, maxf(content.size.y - $ScrollC.size.y, 0.0))
+	if absf(target - $ScrollC.scroll_vertical) < 4.0: return
+	if PenMarks.speed_scale > 50.0:
+		$ScrollC.scroll_vertical = int(target)
+		return
+	var tween = create_tween()
+	tween.tween_property($ScrollC, "scroll_vertical", int(target), 0.15 if hurry else 0.35 / Main.data.correction_speed)
+	await tween.finished
+
+func show_grade(grade: float) -> void:
+	$Grade.text = ("%.2f" % grade).rstrip("0").rstrip(".").replace(".", ",")
 
 func rank_grade(grade: float) -> String:
 	if grade >= 19.9:

@@ -21,6 +21,13 @@ class_name Quiz
 
 ## Chance a quiz that allows it gets ambush questions.
 const AMBUSH_CHANCE = 1.0 / 3.0
+## Seconds left when the rush (or the ambush) starts.
+const RUSH_SECONDS = 90.0
+## An ambush needs at least this much quiet time before the rush; a shorter quiz (capped by the
+## journey stage's deadline) gets its ambush questions from the start and a plain rush instead.
+const AMBUSH_MIN_CALM = 30.0
+## A journey quiz capped by its stage's deadline still lasts at least this long.
+const MIN_DURATION = 10.0
 ## Practice (level 0) only asks questions below this experience_level.
 const PRACTICE_MAX_EXPERIENCE = 3
 
@@ -42,7 +49,7 @@ static func make(subject_id: int, quiz_level: int, options:= {}) -> Quiz:
 		quiz.delete()
 		return null
 	if quiz.allows_ambush() && randf() < AMBUSH_CHANCE:
-		quiz.generate_ambush_questions()
+		quiz.generate_ambush_questions(quiz.has_time_for_ambush())
 	quiz.save()
 	return quiz
 
@@ -79,6 +86,18 @@ func get_duration() -> float:
 	if is_in_journey(): return JOURNEY_MINUTES.get(journey_test, FREESTYLE_MINUTES) * 60.0
 	return FREESTYLE_MINUTES * 60.0
 
+## The full duration, cut short when a timed journey's stage closes before the quiz would end.
+func get_capped_duration() -> float:
+	var duration = get_duration()
+	if !is_in_journey(): return duration
+	var journey = Main.data.get_journey(journey_id)
+	if journey == null || journey.mode != Journey.Mode.TIMED || journey.is_finished(): return duration
+	return clampf(journey.get_seconds_left(), MIN_DURATION, duration)
+
+## Whether there's calm enough before the rush for an ambush to surprise anyone.
+func has_time_for_ambush() -> bool:
+	return end_time - start_time >= RUSH_SECONDS + AMBUSH_MIN_CALM
+
 ## Journey ambushes only bring questions of the tests seen so far; exams have none.
 func allows_ambush() -> bool:
 	if is_extraordinary(): return false
@@ -107,7 +126,7 @@ func get_file_path() -> String:
 
 func create() -> void:
 	start_time = Time.get_unix_time_from_system()
-	end_time = start_time + get_duration()
+	end_time = start_time + get_capped_duration()
 	if get_subject() != null: subject_title = get_subject().title
 	DirAccess.make_dir_recursive_absolute(get_dir_path())
 	save()
@@ -163,11 +182,13 @@ func get_unlocked_children(solved_ids: Array, in_quiz_ids: Array) -> Array[Quest
 	res.sort_custom(func (a: Question, b: Question): return a.id < b.id)
 	return res
 
-func generate_ambush_questions() -> void:
+## `hidden` false: too little time for an ambush, so its questions are there from the start
+## (and the quiz gets a plain rush).
+func generate_ambush_questions(hidden:= true) -> void:
 	if !allows_ambush(): return
 	var questions = get_ambush_questions()
 	for question in questions:
-		question.is_ambush = true
+		question.is_ambush = hidden
 		move_question_to_quiz(question, randi() % size())
 	
 func get_questions() -> Array[Question]:

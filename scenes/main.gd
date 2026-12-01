@@ -53,6 +53,15 @@ func _on_rest_button_focus_entered() -> void:
 	$Outline/Mask/Texture.texture = load("res://graphics/backgrounds/rest.png")
 	$ChangeIlust.play("slide_in")
 
+func _on_user_button_focus_entered() -> void:
+	$CursorSFX.play()
+	$Outline/Mask/Texture.texture = load("res://graphics/backgrounds/rest.png")
+	$ChangeIlust.play("slide_in")
+
+func _on_user_pressed() -> void:
+	$SelectSFX.play()
+	UserSettings.open(self)
+
 func _on_subjects_pressed() -> void:
 	$SelectSFX.play()
 	Main.wipe_in()

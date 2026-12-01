@@ -26,14 +26,16 @@ func tick(right_text: String) -> void:
 		$RTL.newline()
 	$RTL.append_text(right_text)
 
-func cross(wrong_text: String, with_text: String) -> void:
+## `wrong_text` struck from index `from` on (what comes before it was right).
+func cross(wrong_text: String, with_text: String, from:= 0) -> void:
 	if !$RTL.get_parsed_text().is_empty():
 		$RTL.newline()
+	$RTL.append_text(wrong_text.substr(0, from))
 	if with_text.is_empty():
 		$RTL.push_color(Color.RED)
 	else:
 		$RTL.push_strikethrough(Color.RED)
-	$RTL.append_text(wrong_text)
+	$RTL.append_text(wrong_text.substr(from))
 	$RTL.pop()
 	$RTL.push_color(Color.RED)
 	$RTL.append_text(with_text)

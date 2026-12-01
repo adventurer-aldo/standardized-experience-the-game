@@ -25,6 +25,7 @@ func _ready() -> void:
 		style.content_margin_left = style.get_margin(SIDE_LEFT) + RADIUS * 2 + GAP
 		text_edit.add_theme_stylebox_override(style_name, style)
 	text_edit.text_changed.connect(queue_redraw)
+	text_edit.text_set.connect(queue_redraw)
 	text_edit.resized.connect(queue_redraw)
 	text_edit.visibility_changed.connect(queue_redraw)
 
@@ -35,9 +36,11 @@ func _draw() -> void:
 	var font_size = 14
 	var y = style.get_margin(SIDE_TOP) - text_edit.get_v_scroll() * line_height
 	var x = style.get_margin(SIDE_LEFT) - RADIUS - GAP / 2.0
+	var hand = Handwriting.of(text_edit)
 	for line in text_edit.get_line_count():
 		var rows = text_edit.get_line_wrap_count(line) + 1
 		var center = Vector2(x, y + rows * line_height / 2.0)
+		if hand != null: center.y = hand.line_center_y(line)
 		draw_circle(center, RADIUS, COLOR)
 		var number = str(line + 1)
 		var text_size = font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)

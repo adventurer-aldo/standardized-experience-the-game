@@ -29,4 +29,4 @@ func is_empty() -> bool:
 
 func describe() -> String:
 	var s = stream if stream != null else ambush
-	return "(empty)" if s == null else s.resource_path.get_file().get_basename()
+	return "(empty)" if s == null else Soundtrack.source_path(s).get_file().get_basename()

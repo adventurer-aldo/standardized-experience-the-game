@@ -1,4 +1,4 @@
-hershey_cursive.json is converted from cursive.jhf of the Hershey fonts
+cursive.json is converted from cursive.jhf of the Hershey fonts
 (distribution: https://github.com/kamalmostafa/hershey-fonts).
 
 Hershey fonts license

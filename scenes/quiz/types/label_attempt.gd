@@ -169,6 +169,10 @@ func area_letter(index: int) -> String:
 		index /= 26
 	return letters
 
+## No pointer, or none with anything written.
+func is_blank() -> bool:
+	return pointers.all(func (pointer): return pointer["edit"].text.strip_edges().is_empty())
+
 func solve() -> bool:
 	solved = true
 	disarm()

@@ -1,8 +1,8 @@
 extends Control
 
 ## Dev-only tool: run this scene directly (F6) to build a Soundtrack and save it into the
-## project (res://, music referenced by path) or the user's soundtrack folder (user://soundtracks,
-## music baked in). Always a .res. Any saved soundtrack can be opened again for editing.
+## project (res://) or the user's soundtrack folder (user://soundtracks). Either way the music
+## is baked into the file. Always a .res. Any saved soundtrack can be opened again for editing.
 ## Nothing in the game links here. The UI is generated from Soundtrack.categories(), so a new
 ## category shows up without touching this file.
 
@@ -17,6 +17,7 @@ const DEFAULTABLE = ["rush", "ambush_prelude", "ambush"]
 const TARGETS = [
 	{label = "Project (res://)", dir = "res://", ext = "res"},
 	{label = "User soundtracks (user://soundtracks)", dir = "user://soundtracks/", ext = "res"},
+	{label = "User folder (user://)", dir = "user://", ext = "res"},
 ]
 
 var soundtrack: Soundtrack
@@ -200,8 +201,7 @@ func select_current(picker: OptionButton, stream: AudioStream) -> void:
 	var index = 0
 	if stream != null:
 		# Music baked into a user soundtrack remembers where it came from in its name.
-		var path = stream.resource_path if !stream.resource_path.is_empty() else stream.resource_name
-		index = music_files.find(path) + 1
+		index = music_files.find(Soundtrack.source_path(stream)) + 1
 	picker.select(index)
 
 func set_field(track: SoundtrackTrack, field: String, index: int) -> void:
@@ -216,8 +216,8 @@ func autofill(category: Dictionary, track: SoundtrackTrack, changed: String) -> 
 	elif changed == "ambush": companions = {"ambush_prelude": "_intro"}
 	var source: AudioStream = track.get(changed)
 	if source == null: return
-	var base = source.resource_path.get_basename()
-	var ext = source.resource_path.get_extension()
+	var base = Soundtrack.source_path(source).get_basename()
+	var ext = Soundtrack.source_path(source).get_extension()
 	for field in companions:
 		var path = base + companions[field] + "." + ext
 		if field in fields && track.get(field) == null && ResourceLoader.exists(path):
@@ -291,12 +291,8 @@ func ask_overwrite(path: String) -> void:
 
 func write(path: String) -> void:
 	prune()
-	var err: Error
-	if path.begins_with("user://"):
-		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		err = soundtrack.save_bundled(path)
-	else:
-		err = soundtrack.save_to(path)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var err = soundtrack.save_bundled(path)
 	say("Saved %s." % path if err == OK else "Couldn't save %s (error %d)." % [path, err])
 	list_saved()
 	check_file_name()

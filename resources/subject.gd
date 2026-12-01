@@ -13,6 +13,12 @@ extends Resource
 ## Empty = Chair.DEFAULT_FORMULA, "(T1 + T2) / 2". E.g. "(T1 + T2) * 0.4 + D * 0.2".
 ## Local only for now (not synced with the cloud).
 @export var average_formula:= ""
+## Negative grading levels 1 and 2 (see Data.negative_grade) only apply to subjects allowing it.
+## Local only for now.
+@export var allows_negative_grade:= false
+## Words that count as the same in this subject only, on top of the global ones (see Synonyms).
+## Local only for now.
+@export var synonym_groups: Array = []
 
 @export_category("Experience")
 @export var level:= 0

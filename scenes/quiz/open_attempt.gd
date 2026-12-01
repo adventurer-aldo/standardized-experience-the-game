@@ -25,6 +25,8 @@ const SPEECH_CLOSENESS = 0.85
 var compact:= false
 ## Each question gets its own button to answer it right away (Extraordinary Exam).
 var lock_in:= false
+## Negative grading: a wrong (not blank) answer takes off what a right one gives. Set by the quiz.
+var negative:= false
 ## The tallest an image may be.
 const MAX_IMAGE_HEIGHT = 620.0
 ## Lines of question shown in compact mode before "...".
@@ -38,11 +40,30 @@ const TYPE_WIDGETS = {
 	"label": preload("res://scenes/quiz/types/label_attempt.gd"),
 	"schema": preload("res://scenes/quiz/types/schema_attempt.gd"),
 }
+## Table with Gap: the table is built from scratch.
+const GAP_TABLE = preload("res://scenes/quiz/types/gap_table_attempt.gd")
+## Open with Gap: fill in the blanks of the question's sentence.
+const GAP_OPEN = preload("res://scenes/quiz/types/gap_open_attempt.gd")
 var widget: Control
 ## null until solved, then the result (solving twice doesn't grade twice).
 var result = null
 ## [answer index, alternative] gotten right, credited when graded.
 var alt_hits: Array = []
+## Nothing was answered (no text, or the widget left as it started). Known after solve().
+var blank:= false
+## The written answer drawn by hand (null with Legacy typing, or for widget types).
+var hand: Handwriting
+## The teacher's pen for this question's tick/cross and score.
+var marks: PenMarks
+## Open answers, once solved: what was written and which TextEdit line each came from.
+var written: Array = []
+var written_lines: Array = []
+## How many spaces each written answer had before it on its line (so columns map back).
+var written_offsets: Array = []
+## Handwriting corrections to draw: {"kind": "right"/"wrong"/"missing", "line", "text"}, plus
+## "from" (the column the strike starts at) on wrong ones.
+var pending: Array = []
+var corrections_played:= false
 
 func a_text_has_changed(difference: int) -> void:
 	add_to_might.emit(difference)
@@ -63,6 +84,8 @@ func prepare(with_question: Question):
 	var questions = Array(with_question.question)
 	questions.shuffle()
 	set_description(questions[0])
+	if negative: add_negative_badge()
+	marks = PenMarks.attach($Correction)
 	if compact:
 		setup_compact(texture)
 	elif texture != null:
@@ -72,9 +95,17 @@ func prepare(with_question: Question):
 		resized.connect(fit_image)
 	if media != null:
 		add_media_controls(media)
-	if TYPE_WIDGETS.has(question.attempt_type):
+	var gap_open = question.attempt_type in ["open", ""] && question.is_gap_open()
+	if gap_open: set_description("Fill in the blanks.")
+	if TYPE_WIDGETS.has(question.attempt_type) || gap_open:
 		$Attempt.hide()
-		widget = TYPE_WIDGETS[question.attempt_type].new()
+		var widget_script = GAP_OPEN if gap_open \
+			else GAP_TABLE if question.attempt_type == "table" && question.is_gap \
+			else TYPE_WIDGETS[question.attempt_type]
+		widget = widget_script.new()
+		if gap_open:
+			widget.hints = next_word_hints
+			widget.compact = compact
 		widget.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		add_child(widget)
 		move_child(widget, $Attempt.get_index() + 1)
@@ -87,6 +118,8 @@ func prepare(with_question: Question):
 			OrderBadges.attach($Attempt/Text)
 		if compact:
 			$Attempt/Text.gui_input.connect(_on_compact_text_input)
+		if Main.data.handwriting():
+			hand = Handwriting.attach($Attempt/Text)
 	if lock_in:
 		var lock_button = Button.new()
 		lock_button.text = "Answer this one"
@@ -94,6 +127,7 @@ func prepare(with_question: Question):
 		lock_button.pressed.connect(func ():
 			lock_button.disabled = true
 			locked.emit(solve())
+			play_corrections()
 		)
 		add_child(lock_button)
 
@@ -174,28 +208,148 @@ func add_next_word_hints() -> void:
 
 func focus_answer() -> void:
 	if widget == null: $Attempt/Text.grab_focus()
+	elif widget.has_method("focus_first"): widget.focus_first()
 
 func solve() -> bool:
 	if result != null: return result
+	AnswerCheck.synonyms = Synonyms.for_subject(question.subject_id)
 	if widget != null:
-		var widget_result: bool = widget.solve()
+		# Blank widgets still show their answers; their empty texts never reach alts or synonyms.
+		blank = widget.has_method("is_blank") && widget.is_blank()
+		var widget_result: bool = widget.solve() && !blank
 		var picked = widget.get_attempt() if widget.has_method("get_attempt") else []
+		if widget.has_method("get_alt_hits"): alt_hits = widget.get_alt_hits()
 		return finish(widget_result, picked)
 	# Blank lines (e.g. a trailing newline) are not attempts.
-	var attempts: Array = Array($Attempt.fetch()) \
-		.map(func (attempt: String): return attempt.strip_edges()) \
-		.filter(func (attempt: String): return !attempt.is_empty())
+	written = []
+	written_lines = []
+	written_offsets = []
+	var lines: PackedStringArray = $Attempt.fetch()
+	for i in lines.size():
+		if lines[i].strip_edges().is_empty(): continue
+		written.append(lines[i].strip_edges())
+		written_lines.append(i)
+		written_offsets.append(lines[i].length() - lines[i].strip_edges(true, false).length())
 	# Each answer is a list of accepted alternatives, kept in their original case.
 	var answers: Array = question.answer.map(func (answer: Dictionary): return answer["texts"])
+	pending = []
+	blank = written.is_empty()
 
 	var res: bool
-	if question.is_order:
-		res = correct_in_order(attempts, answers)
+	if blank:
+		# Nothing to check: just show what the answers were.
+		res = false
+		for j in answers.size():
+			mark_missing(shown_alt(j, "", answers[j]))
+	elif question.is_order:
+		res = correct_in_order(written, answers)
 	else:
-		res = correct_in_any_order(attempts, answers)
+		res = correct_in_any_order(written, answers)
 
-	$Attempt/Text.hide()
-	return finish(res, attempts)
+	if hand != null:
+		$Attempt/Text.editable = false
+		$Attempt/Text.release_focus()
+	else:
+		$Attempt/Text.hide()
+	return finish(res, written)
+
+## Whether nothing has been answered yet (before solving).
+func is_blank() -> bool:
+	if widget != null: return widget.has_method("is_blank") && widget.is_blank()
+	return $Attempt/Text.text.strip_edges().is_empty()
+
+# ------------------------------------------------------------------------------
+# Marks: typed answers show them as text right away; handwritten ones are drawn by the pen.
+# ------------------------------------------------------------------------------
+func mark_right(i: int) -> void:
+	if hand == null: $Attempt.tick(written[i])
+	else: pending.append({"kind": "right", "line": written_lines[i], "text": ""})
+
+## Strikes attempt i from its first word that fits none of `alts` (all of it with no alts).
+func mark_wrong(i: int, right_text: String, alts: Array = []) -> void:
+	if i >= written.size():
+		mark_missing(right_text)
+		return
+	var from = AnswerCheck.wrong_from(written[i], alts, question.is_strict)
+	if hand == null: $Attempt.cross(written[i], right_text, from)
+	else: pending.append({"kind": "wrong", "line": written_lines[i], "text": right_text, "from": written_offsets[i] + from})
+
+func mark_missing(right_text: String) -> void:
+	if right_text.strip_edges().is_empty(): return
+	if hand == null: $Attempt.cross("", right_text)
+	else: pending.append({"kind": "missing", "line": -1, "text": right_text})
+
+## Solves (if it wasn't yet) and draws the corrections. Returns {"right", "blank"}.
+func correct() -> Dictionary:
+	var right = solve()
+	await play_corrections()
+	return {"right": right, "blank": blank}
+
+## The pen goes over the answer: ticks and strikes per line (handwriting), the right answers
+## written underneath, then this question's tick or cross.
+func play_corrections() -> void:
+	if corrections_played || result == null: return
+	corrections_played = true
+	if hand != null:
+		var scale = hand.px / Handwriting.BASE_PX
+		var to_write: Array = []
+		for item in pending:
+			match item["kind"]:
+				"right":
+					await hand.marks.tick(hand.line_end(item["line"]) + Vector2(12, -6) * scale, 24.0 * scale)
+				"wrong":
+					for segment in hand.line_segments(item["line"], item["from"]):
+						var lift = Vector2(0, -4.5 * hand.px)
+						await hand.marks.strike(segment[0] + lift + Vector2(-3, 0), segment[1] + lift + Vector2(3, 0))
+					if !item["text"].is_empty(): to_write.append(item["text"])
+				"missing":
+					to_write.append(item["text"])
+		# Long answers wrap so they stay on the paper.
+		var write_px = hand.px * 0.9
+		var width = hand.right_edge() - hand.margin(SIDE_LEFT) - 12.0
+		var lines: Array = []
+		for text in to_write: lines.append_array(Hershey.wrap(text, write_px, width))
+		var spots = hand.reserve_rows(lines.size())
+		for k in lines.size():
+			await hand.marks.write(lines[k], spots[k] + Vector2(6, 0), write_px)
+	if widget != null && widget.has_method("play_marks"): await widget.play_marks()
+	var spot = mark_spot()
+	if result: await marks.tick(spot, 34.0, PenMarks.RED)
+	else: await marks.cross(spot, 30.0, PenMarks.RED)
+
+## Where the question's tick/cross goes, in $Correction's coordinates (types may override it
+## with mark_position(), in this attempt's coordinates).
+func mark_spot() -> Vector2:
+	var at = Vector2(size.x - 130, $ID.position.y + 14)
+	if widget != null && widget.has_method("mark_position"): at = widget.mark_position()
+	return at - $Correction.position
+
+## Where the score is written (its baseline's left end), in $Correction's coordinates.
+## Types may say otherwise with score_position(), in this attempt's coordinates.
+func score_spot() -> Vector2:
+	var at = Vector2(size.x - 80, $ID.position.y + 26)
+	if widget != null && widget.has_method("score_position"): at = widget.score_position()
+	return at - $Correction.position
+
+## Writes how much this question gave ("+1,33", "−1,33" or "0") and circles it.
+func write_score(points: float) -> void:
+	var text = "0"
+	if !is_zero_approx(points):
+		text = ("+" if points > 0 else "-") + ("%.2f" % absf(points)).rstrip("0").rstrip(".").replace(".", ",")
+	var at = score_spot()
+	await marks.write(text, at, 1.3)
+	var width = PenMarks.text_width(text, 1.3)
+	await marks.circle(Rect2(at + Vector2(0, -16), Vector2(width, 22)))
+
+func add_negative_badge() -> void:
+	var badge = Label.new()
+	badge.text = " − "
+	badge.tooltip_text = "Negative grading: a wrong answer here takes points off (a blank one doesn't)."
+	badge.mouse_filter = Control.MOUSE_FILTER_PASS
+	badge.add_theme_color_override("font_color", PenMarks.RED)
+	badge.add_theme_font_size_override("font_size", 20)
+	$ID.add_child(badge)
+	$ID.move_child(badge, $ID/Number.get_index() + 1)
 
 ## Grades, then keeps what was answered with the quiz's copy of the question.
 func finish(res: bool, attempted: Array) -> bool:
@@ -215,10 +369,8 @@ func grade(res: bool) -> bool:
 			original.record_alt_hit(alt_hit[0], alt_hit[1])
 	if res:
 		if original != null: original.hit(in_journey)
-		$Correction/Tick.show()
 	else:
 		if original != null: original.miss(in_journey)
-		$Correction/Cross.show()
 	return res
 
 func edit() -> void:
@@ -248,6 +400,11 @@ func matched_alt(attempt: String, alts: Array) -> String:
 	if speech:
 		for alt in alts:
 			if comparable(alt).similarity(target) >= SPEECH_CLOSENESS: return alt
+	# Synonyms only once no alternative matched as written.
+	var synonyms = AnswerCheck.synonyms
+	if synonyms != null && !synonyms.is_empty():
+		for alt in alts:
+			if synonyms.phrase_match(attempt, alt, question.is_strict): return alt
 	return ""
 
 func is_match(attempt: String, alts: Array) -> bool:
@@ -276,13 +433,13 @@ func correct_in_order(attempts: Array, answers: Array) -> bool:
 	for i in range(maxi(attempts.size(), answers.size())):
 		var attempt: String = attempts[i] if i < attempts.size() else ""
 		if i >= answers.size():
-			$Attempt.cross(attempt, "")
+			mark_wrong(i, "")
 		elif is_match(attempt, answers[i]):
 			alt_hits.push_back([i, matched_alt(attempt, answers[i])])
-			$Attempt.tick(attempt)
+			mark_right(i)
 		else:
 			all_right = false
-			$Attempt.cross(attempt, shown_alt(i, attempt, answers[i]))
+			mark_wrong(i, shown_alt(i, attempt, answers[i]), answers[i])
 	return all_right
 
 # Any attempt may match any answer, each answer used once.
@@ -302,16 +459,16 @@ func correct_in_any_order(attempts: Array, answers: Array) -> bool:
 
 	for i in range(attempts.size()):
 		if answer_owner.has(i):
-			$Attempt.tick(attempts[i])
+			mark_right(i)
 		elif missing.is_empty():
-			$Attempt.cross(attempts[i], "")
+			mark_wrong(i, "")
 		else:
 			# Show the unwritten answer this wrong attempt most resembles.
 			var scores = missing.map(func (j: int): return similarity(attempts[i], closest_alt(attempts[i], answers[j])))
 			var j: int = missing.pop_at(scores.find(scores.max()))
-			$Attempt.cross(attempts[i], shown_alt(j, attempts[i], answers[j]))
+			mark_wrong(i, shown_alt(j, attempts[i], answers[j]), answers[j])
 	for j in missing:
-		$Attempt.cross("", shown_alt(j, "", answers[j]))
+		mark_missing(shown_alt(j, "", answers[j]))
 	return all_right
 
 # Bipartite matching step: try to give attempt i an answer, moving earlier

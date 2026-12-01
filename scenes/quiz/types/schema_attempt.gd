@@ -39,6 +39,11 @@ func written_blank(node) -> bool:
 	if !node.main_edit.text.strip_edges().is_empty(): return false
 	return board.children_of(node).all(written_blank)
 
+## The mindmap is as it started: no node has any text.
+func is_blank() -> bool:
+	var root = board.get_root()
+	return root == null || written_blank(root)
+
 func solve() -> bool:
 	board.editable = false
 	var root = board.get_root()

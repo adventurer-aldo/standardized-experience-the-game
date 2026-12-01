@@ -36,7 +36,11 @@ func _ready() -> void:
 	text_edit.text_changed.connect(refresh)
 	text_edit.caret_changed.connect(refresh)
 	text_edit.focus_exited.connect(hide)
-	visibility_changed.connect(func (): if !visible: make_room(false))
+	visibility_changed.connect(func ():
+		if visible: return
+		make_room(false)
+		var hand = Handwriting.of(text_edit)
+		if hand != null: hand.set_hint(""))
 
 func refresh() -> void:
 	var line = text_edit.get_caret_line()
@@ -49,6 +53,13 @@ func refresh() -> void:
 	var hint = suggest(line_text, candidates.call(line))
 	if hint.is_empty():
 		hide()
+		return
+	# Handwritten answers show the hint in faint handwriting instead.
+	var hand = Handwriting.of(text_edit)
+	if hand != null:
+		hand.set_hint(hint)
+		visible = true
+		self_modulate = Color.TRANSPARENT
 		return
 	text = hint
 	reset_size()
@@ -74,6 +85,7 @@ func place(line: int, column: int) -> void:
 
 ## Grows the TextEdit by one line only while a hint wraps below the text, so it's not taller otherwise.
 func make_room(wrapped: bool) -> void:
+	if Handwriting.of(text_edit) != null: return
 	var lines = text_edit.get_total_visible_line_count() + 1 if wrapped else 0
 	text_edit.custom_minimum_size.y = text_edit.get_line_height() * lines
 

@@ -14,10 +14,36 @@ static func comparable(text: String, strict: bool) -> String:
 	text = text.strip_edges()
 	return text if strict else text.to_lower()
 
+## Synonyms of the question being corrected (set before solving it); null for none.
+static var synonyms: Synonyms
+
 static func is_match(attempt: String, alts: Array, strict: bool) -> bool:
 	var target = comparable(attempt, strict)
 	if target.is_empty(): return false
-	return alts.any(func (alt): return comparable(str(alt), strict) == target)
+	if alts.any(func (alt): return comparable(str(alt), strict) == target): return true
+	# Only when no alternative matched as written.
+	return synonyms != null && !synonyms.is_empty() \
+		&& alts.any(func (alt): return synonyms.phrase_match(attempt, str(alt), strict))
+
+## Where a wrong attempt goes off track: the index in `attempt` of its first word that no
+## alternative has at that spot (as written or as a synonym), checked word by word and
+## stopping at the first miss. attempt.length() when every written word fits (only some are
+## missing); 0 with no alternatives.
+static func wrong_from(attempt: String, alts: Array, strict: bool) -> int:
+	var spans = Synonyms.word_spans(attempt)
+	var best = 0
+	for alt in alts:
+		var words = Synonyms.split_words(str(alt))
+		var k = 0
+		while k < spans.size() && k < words.size() \
+				&& same_word(attempt.substr(spans[k].x, spans[k].y - spans[k].x), words[k], strict):
+			k += 1
+		best = maxi(best, k)
+	return spans[best].x if best < spans.size() else attempt.length()
+
+static func same_word(a: String, b: String, strict: bool) -> bool:
+	if synonyms != null: return synonyms.same_word(a, b, strict)
+	return a == b if strict else a.to_lower() == b.to_lower()
 
 static func similarity(attempt: String, alt: String) -> float:
 	return alt.to_lower().similarity(attempt.to_lower())

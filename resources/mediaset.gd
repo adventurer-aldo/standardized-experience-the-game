@@ -131,7 +131,7 @@ func set_owner_question(question: Question, force:= false) -> void:
 	if question_id != 0 && !force: return
 	subject_id = question.subject_id
 	question_id = question.id
-	caption = question.question[0] if question.question.size() > 0 else ""
+	caption = question.display_text(0)
 	save()
 
 # ==============================================================================

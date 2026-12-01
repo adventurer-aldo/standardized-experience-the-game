@@ -59,6 +59,13 @@ func cell_right(written: String, expected: String) -> bool:
 	if expected.strip_edges().is_empty(): return written.strip_edges().is_empty()
 	return AnswerCheck.is_match(written, [expected], question.is_strict)
 
+## No open cell was written in.
+func is_blank() -> bool:
+	for row in edits:
+		for edit in row:
+			if edit != null && !edit.text.strip_edges().is_empty(): return false
+	return true
+
 func solve() -> bool:
 	# expected[r][c]: what each open cell is graded against (may come from another free row).
 	var expected: Array = cells.map(func (row): return row.map(func (cell): return str(cell.get("text", ""))))

@@ -108,4 +108,5 @@ func answer() -> void:
 	if answered: return
 	answered = true
 	attempt.solve()
+	attempt.play_corrections()
 	hint.text = ""

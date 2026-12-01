@@ -264,7 +264,7 @@ func fill_users(box: VBoxContainer, media: Mediaset) -> void:
 		var subject_title = get_subject_title(user.subject_id)
 		var path = "user://subjects/%s/%s.tres" % [str(user.subject_id).lpad(10, "0"), str(user.question_id).lpad(10, "0")]
 		var question = ResourceLoader.load(path) as Question if FileAccess.file_exists(path) else null
-		var text = question.question[0] if question != null && question.question.size() > 0 else "(question #%d not found)" % user.question_id
+		var text = question.display_text(0) if question != null && question.question.size() > 0 else "(question #%d not found)" % user.question_id
 		var line = UI.label("%s — %s  (%s)" % [subject_title if !subject_title.is_empty() else "?", text, user.role], 15, UI.INK)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(line)

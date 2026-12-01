@@ -75,6 +75,7 @@ func tick() -> void:
 		if journey.is_finished(): play_music()
 	else:
 		time_label.text = time_text()
+		progress.value = journey.get_stage_progress()
 
 func time_text() -> String:
 	if journey.mode == Journey.Mode.AUTOMATIC:
@@ -96,9 +97,18 @@ func build() -> void:
 	mode_label = UI.label("", 14, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	root.add_child(mode_label)
 	progress = ProgressBar.new()
-	progress.max_value = Journey.Stage.FINISHED
+	progress.max_value = 1.0
+	progress.step = 0.0
 	progress.show_percentage = false
 	progress.custom_minimum_size.y = 10
+	var track = StyleBoxFlat.new()
+	track.bg_color = UI.LINE
+	track.set_corner_radius_all(5)
+	progress.add_theme_stylebox_override("background", track)
+	var fill = StyleBoxFlat.new()
+	fill.bg_color = UI.PRIMARY
+	fill.set_corner_radius_all(5)
+	progress.add_theme_stylebox_override("fill", fill)
 	root.add_child(progress)
 	time_label = UI.label("", 16, UI.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	root.add_child(time_label)
@@ -109,16 +119,15 @@ func build() -> void:
 	begin_buttons = UI.hbox()
 	begin_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(begin_buttons)
-	var timed = UI.button("Begin a Timed Journey", func ():
-		ask("Begin a timed journey? Each stage stays open for a set time, then the next one opens; what wasn't done by then is missed.",
-			begin_journey.bind(Journey.Mode.TIMED)))
-	timed.tooltip_text = "Stages move on by the clock. Missed tests can be made up in the Reposition."
-	begin_buttons.add_child(timed)
-	var automatic = UI.button("Begin an Automatic Journey", func ():
-		ask("Begin an automatic journey? The next stage opens as soon as every evaluation of the current one is done. There's no Reposition.",
-			begin_journey.bind(Journey.Mode.AUTOMATIC)), UI.Kind.SECONDARY)
-	automatic.tooltip_text = "Stages move on when everything in them is done. No Reposition."
-	begin_buttons.add_child(automatic)
+	var begin = UI.button("Begin a Journey", func ():
+		var mode: int = Main.data.journey_mode
+		var how = "Each stage stays open for a set time, then the next one opens; what wasn't done by then is missed." \
+			if mode == Journey.Mode.TIMED else \
+			"The next stage opens as soon as every evaluation of the current one is done. There's no Reposition."
+		ask("Begin a %s journey? %s\n(Change this in User.)" % [Journey.MODE_NAMES[mode].to_lower(), how],
+			begin_journey.bind(mode)))
+	begin.tooltip_text = "Timed or Automatic: choose in User (main menu)."
+	begin_buttons.add_child(begin)
 	status_label = UI.label("", 16, UI.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(status_label)
@@ -154,7 +163,7 @@ func refresh_view() -> void:
 	else:
 		stage_label.text = "Journey %d — %s" % [journey.id, Journey.STAGE_NAMES[journey.stage]]
 		mode_label.text = Journey.MODE_NAMES[journey.mode] + " journey"
-		progress.value = journey.stage
+		progress.value = journey.get_stage_progress()
 		update_cheer(journey.stage)
 		if journey.is_finished():
 			var chairs = journey.get_chairs()

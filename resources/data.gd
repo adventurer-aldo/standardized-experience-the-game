@@ -20,11 +20,55 @@ extends Resource
 @export_category("Settings")
 @export var lenient:= true
 @export var skip_dissertation:= true
-@export var negative_points:= true
 @export var focus:= 0
 @export var theme:= NORMAL
+## How open answers are written: by a pen in cursive (HANDWRITING) or as plain typed text.
+@export var writing_style: WritingStyle = WritingStyle.HANDWRITING
+## Negative grading: a wrong answer takes off what a right one would give.
+## 0 never; 1 a few questions, in subjects that allow it; 2 more of them, in subjects that allow
+## it; 3 a few questions in every subject; 4 every question in every subject.
+@export_range(0, 4) var negative_grade:= 0
+## Gap + Open blanks: how wide the line to write on starts. 0 = as wide as one of the blank's
+## answers picked at random, 1 = as wide as its longest answer (in between mixes the two).
+## Writing more than fits makes it grow either way.
+@export_range(0.0, 1.0, 0.05) var gap_size_bias:= 1.0
+## How fast the pen corrects (1 = normal; 2 = twice as fast).
+@export_range(0.5, 4.0, 0.25) var correction_speed:= 1.0
+## The pen's ink when writing answers by hand: an index into PEN_COLORS (blues, greens, blacks;
+## never red, which is the corrector's).
+@export var pen_color:= 0
+## How the next journey moves through its stages (a Journey.Mode): TIMED by the clock,
+## AUTOMATIC once every evaluation of a stage is done (no Reposition).
+@export var journey_mode:= 0
+## Leave out the quiz sheet's blank fields to fill in (Name, Student number...): just the questions.
+@export var hide_quiz_fields:= false
+## The soundtrack to play (a path from Soundtrack.list_available()); "" = the default one.
+@export var soundtrack_path:= ""
+## Words that count as the same in every subject: groups like ["da", "de", "do"].
+## A word can be in more than one group (a warning shows when editing).
+@export var synonym_groups: Array = []
 
 enum {NORMAL = 0, RED = 1, GREEN = 2, BLUE = 3}
+enum WritingStyle {HANDWRITING = 0, LEGACY = 1}
+
+## Ink the user can write with: [name, color]. Only blue, green and black shades.
+const PEN_COLORS = [
+	["Navy", Color(0.06, 0.1, 0.36)],
+	["Royal blue", Color(0.1, 0.24, 0.66)],
+	["Sky blue", Color(0.12, 0.42, 0.72)],
+	["Forest green", Color(0.07, 0.32, 0.16)],
+	["Green", Color(0.12, 0.48, 0.24)],
+	["Teal", Color(0.05, 0.42, 0.42)],
+	["Black", Color(0.04, 0.04, 0.05)],
+	["Charcoal", Color(0.2, 0.21, 0.24)],
+	["Graphite", Color(0.34, 0.35, 0.38)],
+]
+
+func get_pen_color() -> Color:
+	return PEN_COLORS[clampi(pen_color, 0, PEN_COLORS.size() - 1)][1]
+
+func handwriting() -> bool:
+	return writing_style == WritingStyle.HANDWRITING
 
 func increment_last_journey_id() -> void:
 	last_journey_id += 1

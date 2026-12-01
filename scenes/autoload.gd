@@ -17,6 +17,7 @@ func _ready() -> void:
 	else:
 		data = Data.new()
 		data.save()
+	Soundtrack.choose(data.soundtrack_path)
 	if !DirAccess.dir_exists_absolute("user://journeys"):
 		DirAccess.make_dir_absolute("user://journeys")
 	if !DirAccess.dir_exists_absolute("user://mediasets"):

@@ -10,11 +10,6 @@ enum Stage { NOT_STARTED, TEST_1, TEST_2, DISSERTATION, REPOSITION, EXAM, RECURR
 const STAGE_NAMES = ["Not Started", "1st Test", "2nd Test", "Dissertation", "Reposition",
 	"Exam", "Recurrence Exam", "Extraordinary Exam", "Finished"]
 
-## How long a stage stays open: this many hours per chair...
-const STAGE_HOURS_PER_CHAIR = 24.0
-## ...but never less than this.
-const MIN_STAGE_HOURS = 24.0
-
 enum Mode {
 	TIMED,     ## Each stage lasts a set time, then the next one opens (what wasn't done is missed).
 	AUTOMATIC, ## The next stage opens once every evaluation of this one is done. No reposition.
@@ -80,8 +75,20 @@ func get_chair(subject_id: int) -> Chair:
 # ==============================================================================
 # STAGES
 # ==============================================================================
+## How long the current stage stays open (seconds): the time its quizzes take
+## (Quiz.JOURNEY_MINUTES) times the number of subjects + 1. A stage with more than one kind of
+## quiz (mini test + test) adds up the ones some subject has to do.
 func get_stage_duration() -> float:
-	return maxf(MIN_STAGE_HOURS, STAGE_HOURS_PER_CHAIR * get_chairs().size()) * 3600.0
+	var chairs = get_chairs()
+	var minutes = 0
+	for test in Chair.TESTS:
+		if Chair.TESTS[test].stage != stage: continue
+		if chairs.any(func (c: Chair): return c.needs(test)):
+			minutes += Quiz.JOURNEY_MINUTES.get(test, Quiz.FREESTYLE_MINUTES)
+	if minutes == 0:
+		# Nobody has work here (it'll be skipped anyway): one regular quiz.
+		minutes = Quiz.FREESTYLE_MINUTES
+	return minutes * (chairs.size() + 1) * 60.0
 
 func open_stage(to: int, from_time: float) -> void:
 	# Automatic journeys have no reposition: every test was taken to get there.
@@ -93,6 +100,21 @@ func open_stage(to: int, from_time: float) -> void:
 
 func get_seconds_left() -> float:
 	return maxf(stage_deadline - Time.get_unix_time_from_system(), 0.0)
+
+## How far along the current stage is, 0..1: time used (Timed) or evaluations done (Automatic).
+func get_stage_progress() -> float:
+	if is_finished(): return 1.0
+	if mode == Mode.TIMED:
+		var duration = get_stage_duration()
+		return clampf(1.0 - get_seconds_left() / duration, 0.0, 1.0) if duration > 0.0 else 0.0
+	var total = 0
+	var done = 0
+	for chair in get_chairs():
+		for test in Chair.TESTS:
+			if Chair.TESTS[test].stage != stage || !chair.needs(test): continue
+			total += 1
+			if chair.has_grade(test): done += 1
+	return float(done) / total if total > 0 else 0.0
 
 ## [chair, test] pairs still to do in the current stage.
 func pending_tests() -> Array:

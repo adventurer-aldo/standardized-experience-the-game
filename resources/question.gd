@@ -77,6 +77,17 @@ extends Resource
 @export var attempt_type: String
 @export var is_ambush:= false
 
+## Gap + Open: the question's text holds this where each blank goes; answer i fills blank i.
+const GAP_TOKEN = "{_}"
+
+func is_gap_open() -> bool:
+	return is_open && is_gap && !question.is_empty() && question[0].contains(GAP_TOKEN)
+
+## The question text for lists and previews: blanks shown as lines.
+func display_text(index:= 0) -> String:
+	if index >= question.size(): return ""
+	return question[index].replace(GAP_TOKEN, "____")
+
 func get_types() -> Array:
 	var types = []
 	if is_open: types.push_back('open')
@@ -143,7 +154,8 @@ func get_quiz_types() -> Array:
 	if is_open && !get_true_answers().is_empty(): types.push_back('open')
 	if is_choice && (get_true_answers().size() + get_wrong_choices().size()) > 1: types.push_back('choice')
 	if is_connect && get_match_pairs().size() > 1: types.push_back('connect')
-	if is_table && has_open_table_cells(): types.push_back('table')
+	# With Gap the whole table is written from scratch, so it needs no open cells.
+	if is_table && !columns.is_empty() && (has_open_table_cells() || is_gap): types.push_back('table')
 	if is_label && !labels.is_empty() && get_label_texture() != null: types.push_back('label')
 	if is_schema && schema.size() > 1: types.push_back('schema')
 	return types

@@ -28,7 +28,7 @@ const LAYOUTS = {
 	"res://scenes/main.tscn": {
 		"QuoteBG": Rect2(16, 64, 688, 96),
 		"LogoO": Rect2(291, 172, 381.5, 381.5),
-		"Base2": Rect2(160, 330, 400, 302),
+		"Base2": Rect2(160, 272, 400, 362),
 		"BackPanel": {"anchor_left": 0.0, "anchor_top": 0.0, "anchor_right": 0.0, "anchor_bottom": 0.0,
 			"offset_left": 30.0, "offset_top": 640.0, "offset_right": 665.0, "offset_bottom": 961.0, "scale": "Vector2(1, 1)"},
 		"Outline": {"anchor_left": 0.0, "anchor_top": 0.0, "anchor_right": 0.0, "anchor_bottom": 0.0,

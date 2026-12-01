@@ -22,6 +22,9 @@ var load_queue: Array = []     # file paths with a placeholder row, not requeste
 var loading: Array = []        # file paths requested, waiting on ResourceLoader
 var expected_total:= 0
 
+## Gap + Open: ties the blanks in the question text to the answer rows.
+var gap_link: GapLink
+
 const TYPES = "Items/ScrollData/Data/Types/M/VBoxContainer/Types/"
 const PARAMETERS = "Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/"
 ## Question flag -> its toggle button.
@@ -35,6 +38,9 @@ func _ready() -> void:
 	subject = Main.data.get_subject(subject_id)
 	$SubjectBar/Title.text = title
 	_on_add_question_alt_pressed()
+	gap_link = GapLink.new()
+	add_child(gap_link)
+	gap_link.bind($Items/ScrollData/Data/Question/Texts.get_child(0).get_node("Text"), $Items/ScrollData/Data/Opens)
 	$Items/ScrollData/Data/Types/M/VBoxContainer/Types/Open.button_pressed = true
 	_on_open_pressed()
 	get_node(PARAMETERS + "Multichoice/HBoxContainer/Label").text = "Multichoice"
@@ -147,7 +153,7 @@ func make_row(row_id: int) -> Node:
 	return row
 
 func fill_row(row: Node, saved_question: Question) -> void:
-	row.set_text(saved_question.question[0] if !saved_question.question.is_empty() else "")
+	row.set_text(saved_question.display_text(0))
 	row.set_level(saved_question.experience_level)
 	row.set_difficulty(saved_question.level)
 	row.set_is_parent($Items/ScrollData/Data/ParentsContainer/ParentsFlow.fetch().has(saved_question.id))
@@ -178,6 +184,10 @@ func add_question_to_container(saved_question: Question) -> void:
 	update_amount()
 
 func _on_add_question_alt_pressed() -> void:
+	# Gap + Open writes the blanks into the question's one text: no alternative texts.
+	if gap_open() && $Items/ScrollData/Data/Question/Texts.get_child_count() >= 1:
+		flash(get_node(PARAMETERS + "Gap"))
+		return
 	var q_scene = question_packed_scene.instantiate()
 	$Items/ScrollData/Data/Question/Texts.add_child(q_scene)
 	question_alt_changed.emit($Items/ScrollData/Data/Question/Texts.get_child_count() + 1)
@@ -205,11 +215,17 @@ func toggle_type(flag: String) -> void:
 		set_type(flag, true)
 		return
 	var on = !question.get(flag)
+	# Gap + Open can't also be Choice.
+	if on && flag == "is_choice" && gap_open():
+		set_type(flag, false)
+		flash(get_node(PARAMETERS + "Gap"))
+		return
 	if on:
 		for other in TYPE_BUTTONS:
 			if !types_compatible(flag, other): set_type(other, false)
 	set_type(flag, on)
 	refresh_sections()
+	refresh_gap_link()
 
 func refresh_sections() -> void:
 	$Items/ScrollData/Data/Opens.visible = question.is_open || question.is_choice
@@ -220,7 +236,7 @@ func refresh_sections() -> void:
 	$Items/ScrollData/Data/Schema.visible = question.is_schema
 	# Parameters only show for the types they affect. Hidden ones keep their value.
 	get_node(PARAMETERS + "Ordered").visible = question.is_open
-	get_node(PARAMETERS + "Gap").visible = question.is_open
+	get_node(PARAMETERS + "Gap").visible = question.is_open || question.is_table
 	get_node(PARAMETERS + "Shuffle").visible = question.is_table || question.is_connect
 	get_node(PARAMETERS + "Multichoice").visible = question.is_choice
 	get_node(PARAMETERS + "Strict").tooltip_text = "Case-sensitive answers." + \
@@ -289,7 +305,34 @@ func _on_strict_pressed() -> void:
 	question.is_strict = !question.is_strict
 
 func _on_gap_pressed() -> void:
-	question.is_gap = !question.is_gap
+	var on = !question.is_gap
+	if on && question.is_open:
+		# Gap + Open: blanks in one question text. Not with Choice, nor alternative texts.
+		var clashes: Array = []
+		if question.is_choice: clashes.push_back(get_node(TYPES + "Choice"))
+		var texts = $Items/ScrollData/Data/Question/Texts
+		if texts.get_child_count() > 1: clashes.push_back(texts)
+		if !clashes.is_empty():
+			get_node(PARAMETERS + "Gap").set_pressed_no_signal(false)
+			for node in clashes: flash(node)
+			return
+	question.is_gap = on
+	refresh_gap_link()
+
+func gap_open() -> bool:
+	return question.is_gap && question.is_open
+
+func refresh_gap_link() -> void:
+	if gap_link == null: return
+	if gap_open(): gap_link.activate()
+	else: gap_link.deactivate()
+
+## Blinks a control red twice: "this is why that didn't happen".
+func flash(node: CanvasItem) -> void:
+	var tween = create_tween()
+	for i in 2:
+		tween.tween_property(node, "modulate", Color(1, 0.25, 0.25), 0.12)
+		tween.tween_property(node, "modulate", Color.WHITE, 0.18)
 
 func _on_shuffle_pressed() -> void:
 	question.is_shuffle = !question.is_shuffle
@@ -337,6 +380,9 @@ func on_reset_pressed(id: int) -> void:
 	
 func on_edit_pressed(id: int) -> void:
 	var to_edit = question.get_subject().get_question(id)
+	# Unlinked while the fields are filled; linked again below if it's a Gap + Open question.
+	gap_link.active = false
+	gap_link.gaps = []
 	# Match the number of question alts. Extra rows are taken out of the tree right away:
 	# a queue_free'd row would still sit there this frame and get the next question's text.
 	var texts_node = $Items/ScrollData/Data/Question/Texts
@@ -361,6 +407,10 @@ func on_edit_pressed(id: int) -> void:
 	refresh_media_preview()
 	question.label_mediaset_id = to_edit.label_mediaset_id
 	apply_flags(to_edit)
+	if to_edit.is_gap_open():
+		gap_link.load_template(to_edit.question[0])
+	else:
+		gap_link.deactivate()
 	
 	$Items/ScrollData/Data/ParentsContainer/ParentsFlow.replicate(to_edit.parents)
 	$Items/ScrollData/Data/TagsContainer/TagsFlow.replicate(to_edit.tags)
@@ -383,6 +433,9 @@ func fetch_data() -> void:
 	if question.created_at == 0 || !subject.has_question(question.id):
 		question.created_at = question.last_time_edited
 	question.answer = $Items/ScrollData/Data/Opens.fetch()
+	if gap_link.active:
+		question.question = PackedStringArray([gap_link.template()])
+		question.answer = gap_link.answers()
 	question.choices = $Items/ScrollData/Data/Choices.fetch()
 	question.columns = $Items/ScrollData/Data/Table.fetch()
 	var matches = $Items/ScrollData/Data/Match.fetch()
@@ -424,6 +477,7 @@ func _on_submit_pressed() -> void:
 	subject.save()
 	add_question_to_container(question)
 	$SFX.play_file("submit")
+	gap_link.forget()
 	$Items/ScrollData/Data/Question/Texts.get_children().map(func (child): child.reset())
 	$Items/ScrollData/Data/Question/Texts.get_child(0).get_focus()
 	$Items/ScrollData/Data/Question/Image.texture = null
@@ -461,6 +515,14 @@ func add_media_button() -> void:
 	var row = $Items/ScrollData/Data/Question/GloballyRelevant
 	row.add_child(media_button)
 	row.move_child(media_button, $Items/ScrollData/Data/Question/GloballyRelevant/IncreaseLevel.get_index())
+	if subject != null:
+		var settings_button = Button.new()
+		settings_button.text = "⚙ Subject"
+		settings_button.focus_mode = Control.FOCUS_NONE
+		settings_button.tooltip_text = "This subject's settings: negative grading, synonyms"
+		settings_button.pressed.connect(func (): SubjectSettings.open(self, subject))
+		row.add_child(settings_button)
+		row.move_child(settings_button, media_button.get_index() + 1)
 	media_note = Label.new()
 	media_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	media_note.hide()

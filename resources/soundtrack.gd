@@ -11,8 +11,10 @@ class_name Soundtrack
 ## To add a new music category: add a line to `categories()` below. The editor picks it up
 ## on its own; then call Soundtrack.play(<key>, ...) wherever it should be heard.
 
-## Where the game looks for its music, in order.
-const DEFAULT_PATHS = ["res://default_soundtrack.res"]
+## Where the game looks for its music when the player hasn't picked a soundtrack, in order.
+const DEFAULT_PATHS = ["res://default_soundtrack.res", "user://default_soundtrack.res"]
+## Folders scanned for soundtracks the player can pick (User menu).
+const USER_DIRS = ["user://", "user://soundtracks/"]
 
 enum Kind {
 	TRACK,  ## stream + optional might
@@ -37,6 +39,9 @@ const JOURNEY_STAGES = ["Before the journey", "Test 1", "Test 2", "Dissertation"
 @export var name:= "New Soundtrack"
 ## key -> Array of SoundtrackTrack. Slots that allow several tracks pick one at random.
 @export var slots: Dictionary[StringName, Array] = {}
+## Companion files baked in by save_bundled (the ranked x_s.ogg ... x_f.ogg versions), keyed by
+## the path they came from, so a saved soundtrack never reaches back into res:// for them.
+@export var extras: Dictionary[String, AudioStream] = {}
 
 ## Every category, in the order the editor lists them.
 ## { key, label, group, kind, multiple }
@@ -67,6 +72,8 @@ static func categories() -> Array[Dictionary]:
 	return list
 
 const EXTRAORDINARY_LEVEL = 6
+## Slots played through play_ranked, whose x_<rank> versions get baked in too.
+static var RANKED_KEYS: Array[StringName] = [journey_key(JOURNEY_STAGES.size() - 1)]
 const EXTRAORDINARY_PHASES = ["1st Test questions", "2nd Test questions", "Exam questions"]
 ## Rank suffixes from best to worst, as in score_s ... score_f.
 const RANKS = ["s", "a", "b", "c", "d", "e", "f"]
@@ -86,16 +93,39 @@ static func journey_key(stage: int) -> StringName:
 # ==============================================================================
 static var _default: Soundtrack
 static var _default_looked_up:= false
+## The soundtrack the player picked (Data.soundtrack_path); "" = the default one.
+static var chosen_path:= ""
 
-## The soundtrack the game plays, or null if none exists.
+## The soundtrack the game plays: the player's pick, else the first of DEFAULT_PATHS that
+## exists; null if none does.
 static func get_default() -> Soundtrack:
 	if !_default_looked_up:
 		_default_looked_up = true
-		for path in DEFAULT_PATHS:
+		var paths = DEFAULT_PATHS.duplicate()
+		if !chosen_path.is_empty(): paths.push_front(chosen_path)
+		for path in paths:
 			if ResourceLoader.exists(path):
-				_default = load(path) as Soundtrack
+				_default = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) as Soundtrack
 				if _default != null: break
 	return _default
+
+## Plays `path` from now on ("" = the default soundtrack).
+static func choose(path: String) -> void:
+	chosen_path = path
+	reload_default()
+
+## Every soundtrack the player can pick: [{path, name}] (name = file name), DEFAULT_PATHS first, then USER_DIRS.
+static func list_available() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	var paths: Array = DEFAULT_PATHS.duplicate()
+	for dir in USER_DIRS:
+		if !DirAccess.dir_exists_absolute(dir): continue
+		for file in DirAccess.get_files_at(dir):
+			if file.get_extension() == "res" && !paths.has(dir + file): paths.push_back(dir + file)
+	# Listed by file name: loading each one would read all its music.
+	for path in paths:
+		if ResourceLoader.exists(path, "Resource"): list.push_back({path = path, name = path.get_file().get_basename()})
+	return list
 
 ## Forget the cached default (e.g. after the editor saved a new one).
 static func reload_default() -> void:
@@ -125,17 +155,30 @@ static func play_quiz(level: int, bgm: AudioStreamPlayer, might_player: AudioStr
 static func play_ranked(key: StringName, rank: String, bgm: AudioStreamPlayer) -> void:
 	var soundtrack = get_default()
 	var track = soundtrack.pick(key) if soundtrack != null else null
-	_play_on(bgm, ranked(track.stream, rank) if track != null && track.stream != null else null)
+	_play_on(bgm, soundtrack.ranked(track.stream, rank) if track != null && track.stream != null else null)
 
-static func ranked(stream: AudioStream, rank: String) -> AudioStream:
-	var base = stream.resource_path.get_basename()
-	var ext = stream.resource_path.get_extension()
+func ranked(stream: AudioStream, rank: String) -> AudioStream:
 	var index = maxi(RANKS.find(rank), 0)
-	var order = range(index, RANKS.size()) + range(index - 1, -1, -1)
-	for i in order:
-		var path = "%s_%s.%s" % [base, RANKS[i], ext]
-		if ResourceLoader.exists(path): return load(path)
+	for i in range(index, RANKS.size()) + range(index - 1, -1, -1):
+		var found = find_companion(stream, "_" + RANKS[i])
+		if found != null: return found
 	return stream
+
+## The file a stream came from: its path, or for music baked into a soundtrack, the path it
+## was baked from (kept in its name).
+static func source_path(stream: AudioStream) -> String:
+	if stream == null: return ""
+	return stream.resource_path if !stream.resource_path.is_empty() else stream.resource_name
+
+## <stream>`suffix`.<ext> (as in x.ogg -> x_s.ogg): baked into this soundtrack, else (only if
+## it wasn't baked, e.g. added to the project since) from the project; null if neither has it.
+func find_companion(stream: AudioStream, suffix: String) -> AudioStream:
+	var source = source_path(stream)
+	if source.is_empty(): return null
+	var path = "%s%s.%s" % [source.get_basename(), suffix, source.get_extension()]
+	if extras.has(path): return extras[path]
+	if ResourceLoader.exists(path): return load(path)
+	return null
 
 static func _play_on(player: AudioStreamPlayer, stream: AudioStream, from:= 0.0) -> void:
 	player.stop()
@@ -168,30 +211,37 @@ func get_ambush(track: SoundtrackTrack = null) -> Array:
 # ==============================================================================
 # SAVING
 # ==============================================================================
-## Saves inside the project (music referenced by path, readable as .tres). Editor/dev only.
-func save_to(path: String) -> Error:
-	var err = ResourceSaver.save(self, path)
-	if err == OK: reload_default()
-	return err
-
-## Saves a self-contained copy with every music file baked in, for user://.
+## Saves a self-contained copy with every music file baked into the .res itself, so playing
+## it never loads the .ogg files. Companions found by name are baked too: x_might.ogg as
+## the track's might, and x_s.ogg ... x_f.ogg for ranked slots.
 ## (ResourceSaver's FLAG_BUNDLE_RESOURCES writes files that don't load back, so each stream
 ## is copied without its path instead, which makes it get saved inside the file.)
 func save_bundled(path: String) -> Error:
 	var copy: Soundtrack = duplicate()
 	copy.slots = {}
+	copy.extras = {}
 	var baked = {} # original stream -> pathless copy, so a reused file is stored once
+	var bake = func (stream: AudioStream) -> AudioStream:
+		if stream == null: return null
+		if stream.resource_path.is_empty(): return stream # already baked
+		if !baked.has(stream):
+			baked[stream] = stream.duplicate()
+			# Remember the original file, so the editor can show and re-save it.
+			baked[stream].resource_name = stream.resource_path
+		return baked[stream]
 	for key in slots:
 		copy.slots[key] = slots[key].map(func (track: SoundtrackTrack):
 			var t: SoundtrackTrack = track.duplicate()
+			t.might = t.get_might()
 			for field in ["stream", "might", "rush", "ambush_prelude", "ambush"]:
-				var stream: AudioStream = t.get(field)
-				if stream == null: continue
-				if !baked.has(stream):
-					baked[stream] = stream.duplicate()
-					# Remember the original file, so the editor can show and re-save it.
-					baked[stream].resource_name = stream.resource_path
-				t.set(field, baked[stream])
+				t.set(field, bake.call(t.get(field)))
 			return t
 		)
-	return ResourceSaver.save(copy, path, ResourceSaver.FLAG_COMPRESS)
+	for key in RANKED_KEYS:
+		for track in get_tracks(key):
+			for rank in RANKS:
+				var stream = find_companion(track.stream, "_" + rank)
+				if stream != null: copy.extras[source_path(stream)] = bake.call(stream)
+	var err = ResourceSaver.save(copy, path, ResourceSaver.FLAG_COMPRESS)
+	if err == OK: reload_default()
+	return err

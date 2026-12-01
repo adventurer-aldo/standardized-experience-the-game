@@ -97,8 +97,9 @@ func solve() -> bool:
 	var all_right = true
 	for i in slots.size():
 		var shown: String = pairs[b_order[i]]["b_text"]
-		# Same text counts too, in case two rows share a B.
-		var right = b_order[i] == i || AnswerCheck.is_match(shown, pairs[i]["b"], question.is_strict)
+		# Same text counts too, in case two rows share a B. No synonyms: B's are picked, not written.
+		var target = AnswerCheck.comparable(shown, question.is_strict)
+		var right = b_order[i] == i || pairs[i]["b"].any(func (alt): return AnswerCheck.comparable(str(alt), question.is_strict) == target)
 		var row: HBoxContainer = slots[i].get_child(0)
 		for button in row.get_children().filter(func (child): return child is Button): button.queue_free()
 		slots[i].mouse_default_cursor_shape = Control.CURSOR_ARROW

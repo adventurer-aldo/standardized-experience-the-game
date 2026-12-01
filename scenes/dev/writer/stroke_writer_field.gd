@@ -7,7 +7,7 @@ extends Control
 
 signal submitted(text: String)
 
-const FONT_PATH = "res://scenes/dev/writer/hershey_cursive.json"
+const FONT_PATH = "res://fonts/hershey/cursive.json"
 ## Hershey units: x-height top at 0, baseline at 9, caps at -12, descenders to 21.
 const BASELINE_UNITS = 9.0
 const X_HEIGHT_UNITS = 9.0
