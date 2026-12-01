@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/dev/writer/stroke_writer_field.gd" id="1_stroke"]
+
+[node name="StrokeWriterField" type="Control"]
+custom_minimum_size = Vector2(1000, 130)
+layout_mode = 3
+anchors_preset = 0
+mouse_default_cursor_shape = 1
+script = ExtResource("1_stroke")
+
+[node name="Input" type="LineEdit" parent="."]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+context_menu_enabled = false
+selecting_enabled = false
+
+[node name="Ink" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Pen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Scratch" type="AudioStreamPlayer" parent="."]
