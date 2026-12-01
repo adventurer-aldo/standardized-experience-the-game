@@ -26,7 +26,8 @@ Schema question type
  - More cheers (and actually for more specific scenarios)
 
  - Question board (basically write all in the notepad like some sort of programming language)
-
+- Block answer if nothing was written
+- Save statistics on answer alts, preferring showing correct alt answers to wrong ones that have been more recently employed.
 [STORYLINE]
 Three Houses teaching three different ways of learning.
  - Green Boards
