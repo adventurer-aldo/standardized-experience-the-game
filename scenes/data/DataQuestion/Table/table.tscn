@@ -171,7 +171,6 @@ text = "-"
 [connection signal="pressed" from="Writable/Table/Base/RowButtons/AddRow" to="." method="_on_add_row_pressed"]
 [connection signal="pressed" from="Writable/Table/Base/RowButtons/DeleteRow" to="." method="_on_delete_row_pressed"]
 [connection signal="pressed" from="Writable/Table/ColumnButtons/AddColumn" to="." method="_on_add_column_pressed"]
-[connection signal="pressed" from="Writable/Table/ColumnButtons/AddColumn" to="Writable/Table" method="_on_add_column_pressed"]
 [connection signal="pressed" from="Writable/Table/ColumnButtons/DeleteColumn" to="." method="_on_delete_column_pressed"]
 [connection signal="pressed_cell" from="Editable/Table/Base/Rows/Column/EditableButton" to="." method="flip_openness"]
 [connection signal="pressed" from="Editable/Table/Base/RowButtons/AddRow" to="." method="_on_add_row_pressed"]

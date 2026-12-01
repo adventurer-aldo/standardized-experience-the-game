@@ -47,6 +47,7 @@ corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
 [node name="Ordered" type="Button" unique_id=1587223789]
+theme_type_variation = &"LevelParameter"
 custom_minimum_size = Vector2(110, 0)
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBoxFlat_xarco")

@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bg7bp0isxc8bv" path="res://scenes/user_display/user.tscn" id="1_5kwj8"]
+[ext_resource type="Script" uid="uid://88ftskdvf1mu" path="res://scenes/journey/journey.gd" id="1_sbhor"]
+[ext_resource type="PackedScene" uid="uid://bg238dkkbuae" path="res://scenes/data/back_buton.tscn" id="3_back"]
+
+[node name="Journey" type="ColorRect" unique_id=1065204052]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.94, 0.96, 0.99, 1)
+script = ExtResource("1_sbhor")
+
+[node name="BackButon" parent="." unique_id=791702814 instance=ExtResource("3_back")]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 19.0
+offset_right = 63.0
+offset_bottom = 62.0
+
+[node name="Label" type="Label" parent="." unique_id=1383084301]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 70.0
+offset_top = 64.0
+offset_right = 370.0
+offset_bottom = 116.0
+theme_override_colors/font_outline_color = Color(0.35099995, 0.54535, 0.65, 1)
+theme_override_constants/outline_size = 13
+theme_override_font_sizes/font_size = 39
+text = "Journey"
+horizontal_alignment = 1
+
+[node name="User" parent="." unique_id=579549992 instance=ExtResource("1_5kwj8")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -366.0
+offset_top = 18.0
+offset_right = 0.0
+offset_bottom = 55.0
+grow_horizontal = 0
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=818135323]

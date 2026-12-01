@@ -4,8 +4,6 @@
 [ext_resource type="PackedScene" uid="uid://bpf0tt33ehi2y" path="res://scenes/main.tscn" id="2_0naf5"]
 [ext_resource type="Texture2D" uid="uid://2dx55lrhkwqm" path="res://graphics/LogoO.png" id="2_es01l"]
 [ext_resource type="PackedScene" uid="uid://dlr7qwhpdikn6" path="res://scenes/voice.tscn" id="3_0naf5"]
-[ext_resource type="PackedScene" uid="uid://baieaao5htcva" path="res://scenes/mobile/main_mobile.tscn" id="3_es01l"]
-[ext_resource type="AudioStream" uid="uid://naq6njq5p240" path="res://audio/tracks/main_intro.ogg" id="4_wfs7u"]
 
 [sub_resource type="Animation" id="Animation_wfs7u"]
 length = 0.001
@@ -101,7 +99,6 @@ grow_vertical = 2
 color = Color(0.065, 0.0766667, 0.1, 1)
 script = ExtResource("1_wfs7u")
 main_scene = ExtResource("2_0naf5")
-main_mobile_scene = ExtResource("3_es01l")
 
 [node name="Emblem" type="TextureRect" parent="." unique_id=572880920]
 modulate = Color(1, 1, 1, 0)
@@ -117,7 +114,6 @@ texture = ExtResource("2_es01l")
 expand_mode = 4
 
 [node name="BGM" type="AudioStreamPlayer" parent="." unique_id=46621302]
-stream = ExtResource("4_wfs7u")
 
 [node name="Voice" parent="." unique_id=572250213 instance=ExtResource("3_0naf5")]
 

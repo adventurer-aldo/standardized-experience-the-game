@@ -5,8 +5,50 @@ signal delete_pressed(index)
 @export var alt_scene: PackedScene
 @export var is_decoy:= false
 
+## Optional picture for this answer/choice, shown when the question is quizzed as Choice.
+var image_texture: Texture2D
+var mediaset_id:= 0
+var thumbnail: TextureRect
+
+func _ready() -> void:
+	var image_button: Button = $Answer/Set/AddImage
+	image_button.show()
+	image_button.text = "Img"
+	image_button.focus_mode = Control.FOCUS_NONE
+	image_button.tooltip_text = "Picture for this answer (shown when quizzed as Choice)"
+	image_button.pressed.connect(_on_add_image_pressed)
+	thumbnail = TextureRect.new()
+	thumbnail.custom_minimum_size = Vector2(50, 50)
+	thumbnail.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	thumbnail.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	thumbnail.visible = image_texture != null
+	thumbnail.texture = image_texture
+	$Answer/Set.add_child(thumbnail)
+	$Answer/Set.move_child(thumbnail, image_button.get_index() + 1)
+
 func to_decoy() -> void:
-		$Answer/Set/Text.placeholder_text = "A wrong answer to that question."
+	is_decoy = true
+	$Answer/Set/Text.placeholder_text = "A wrong answer to that question."
+
+func _on_add_image_pressed() -> void:
+	MediaPicker.open(self, mediaset_id, ["image"], func (media_id: int):
+		mediaset_id = media_id
+		set_image(Question.load_first_image(media_id)), "Choice Picture" if is_decoy else "Answer Picture")
+
+func set_image(texture: Texture2D) -> void:
+	image_texture = texture
+	if thumbnail != null:
+		thumbnail.texture = texture
+		thumbnail.visible = texture != null
+
+## The stored entry. The picture is a mediaset picked in the media modal (it can be shared).
+func fetch_entry(veracity: bool) -> Dictionary:
+	return {"texts": fetch(), "veracity": veracity, "media": [], "mediaset_id": mediaset_id}
+
+func replicate_entry(entry: Dictionary) -> void:
+	replicate(Array(entry.get("texts", [""])))
+	mediaset_id = int(entry.get("mediaset_id", 0))
+	set_image(Question.load_first_image(mediaset_id))
 
 func _on_add_alt_pressed() -> void:
 	var new_alt = alt_scene.instantiate()
@@ -29,17 +71,18 @@ func should_delete_hide() -> void:
 
 func clean():
 	$Answer/Set/Text.text = ""
+	mediaset_id = 0
+	set_image(null)
 
 func fetch() -> Array:
 	var main = $Answer/Set/Text.text
 	return [main] + $Answer/Alts.get_children().map(func (alt): return alt.fetch())
 
 func replicate(array: Array) -> void:
-	$Answer/Set/Text.text = array[0]
+	$Answer/Set/Text.text = str(array[0]) if !array.is_empty() else ""
 	var alts = array.duplicate()
 	alts.remove_at(0)
 	var difference = alts.size() - $Answer/Alts.get_child_count()
-	print("The difference of alts is {diff}".format({"diff": difference}))
 	if difference > 0:
 		for i in range(difference):
 			_on_add_alt_pressed()
@@ -61,6 +104,8 @@ func get_focus() -> void:
 
 func reset(full:= false) -> void:
 	$Answer/Set/Text.text = ""
+	mediaset_id = 0
+	set_image(null)
 	if full:
 		$Answer/Alts.get_children().map(func (child): child.queue_free())
 	else:

@@ -1,8 +1,7 @@
-[gd_scene load_steps=5 format=3 uid="uid://c2ryyfuf6o40q"]
+[gd_scene load_steps=4 format=3 uid="uid://c2ryyfuf6o40q"]
 
 [ext_resource type="PackedScene" uid="uid://bnhdcr2lihadc" path="res://scenes/data/DataQuestion/Match/match_row.tscn" id="1_jnxgx"]
 [ext_resource type="Script" uid="uid://b3x6btm8yq2m2" path="res://scenes/data/DataQuestion/Match/match.gd" id="1_pk80a"]
-[ext_resource type="Script" uid="uid://dr27yuhfksqpa" path="res://scenes/data/DataQuestion/match_row.gd" id="3_ecsrt"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cgyq5"]
 content_margin_left = 3.0
@@ -25,7 +24,6 @@ theme_override_constants/separation = 0
 
 [node name="Row" parent="Rows" instance=ExtResource("1_jnxgx")]
 layout_mode = 2
-script = ExtResource("3_ecsrt")
 
 [node name="AddRow" type="Button" parent="."]
 custom_minimum_size = Vector2(40, 0)

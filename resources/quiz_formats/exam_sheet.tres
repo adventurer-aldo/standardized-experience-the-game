@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="QuizFormat" format=3]
+
+[ext_resource type="Script" path="res://resources/quiz_format.gd" id="1_fmt"]
+
+[resource]
+script = ExtResource("1_fmt")
+title = "Exam Sheet"
+header_lines = PackedStringArray("small: {date}", "emblem:", "text: {school}", "heading: {level} · Journey {journey_id}", "title: {subject}", "pair: Examination Time: | {start} — {end} ({duration})", "pair: Questions: | {questions}", "bar:")
+fields = PackedStringArray("Name", "Student number")
+footer_lines = PackedStringArray("bar:", "text: End of the exam. Check your answers before handing it in.")

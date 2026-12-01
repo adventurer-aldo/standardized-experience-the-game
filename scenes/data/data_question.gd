@@ -2,9 +2,6 @@ extends Control
 
 signal question_alt_changed
 
-signal might_started
-signal might_ended
-
 @export var question_packed_scene: PackedScene
 @export var saved_question_packed_scene: PackedScene
 var subject_id: int
@@ -15,15 +12,23 @@ var subject: Subject
 # Off when opened just to edit one question (e.g. from a quiz): skips listing the whole subject.
 @export var load_saved_questions = true
 
-# Saved questions are read from disk on a thread and turned into rows a few per frame.
+# Saved questions list: every file gets a placeholder row right away (a few per frame, so the
+# count is right at once and nothing stalls), then the files load in the background through
+# ResourceLoader's own worker threads, a handful at a time, and fill their rows as they arrive.
 const ROW_BUDGET_USEC = 4000
-var load_thread: Thread
-var load_mutex = Mutex.new()
-var loaded_queue: Array = []
-var loading_done = false
-var cancel_loading = false
+const MAX_LOADS_IN_FLIGHT = 8
+var rows_to_create: Array = [] # file paths still without a row, newest first
+var load_queue: Array = []     # file paths with a placeholder row, not requested yet
+var loading: Array = []        # file paths requested, waiting on ResourceLoader
+var expected_total:= 0
 
-var might_mode:= false
+const TYPES = "Items/ScrollData/Data/Types/M/VBoxContainer/Types/"
+const PARAMETERS = "Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/"
+## Question flag -> its toggle button.
+const TYPE_BUTTONS = {"is_open": "Open", "is_choice": "Choice", "is_connect": "Match",
+	"is_table": "Table", "is_label": "Label", "is_schema": "Label2"}
+const PARAMETER_BUTTONS = {"is_order": "Ordered", "is_strict": "Strict", "is_gap": "Gap",
+	"is_shuffle": "Shuffle", "is_multichoice": "Multichoice"}
 
 func _ready() -> void:
 	question.subject_id = subject_id
@@ -32,110 +37,132 @@ func _ready() -> void:
 	_on_add_question_alt_pressed()
 	$Items/ScrollData/Data/Types/M/VBoxContainer/Types/Open.button_pressed = true
 	_on_open_pressed()
+	get_node(PARAMETERS + "Multichoice/HBoxContainer/Label").text = "Multichoice"
+	get_node(PARAMETERS + "Multichoice/HBoxContainer/ImgTexture").texture = get_node(TYPES + "Choice/HBoxContainer/ImgTexture").texture
+	refresh_sections()
+	change_level(question.level)
+	$Items/ScrollData/Data/ParentsContainer/ParentsFlow.parents_changed.connect(refresh_parent_marks)
+	add_media_button()
 	if load_saved_questions:
 		set_container()
+	else:
+		set_process(false)
 	
 	if silence:
 		$BGM.stop()
 		$MightBGM.stop()
+		if has_node("Momentum"): $Momentum.affects_music = false
+	else:
+		Soundtrack.play(&"data_question", $BGM, $MightBGM)
+		# No might track: keep the main track at full volume instead of fading into silence.
+		if $MightBGM.stream == null && has_node("Momentum"): $Momentum.affects_music = false
 
-func might_boost(value: float) -> void:
-	var new_value = clamp($MightTimer.time_left + value, 0.0, 30.1)
-	$MightTimer.start(new_value)
-	if !might_mode:
-		$MightTransitions.play("might")
-		might_mode = true
-		might_started.emit()
-
-func _on_might_timer_timeout() -> void:
-	if might_mode && $MightTimer.time_left > 120.0:
-		$MightTransitions.play("calm")
-		might_mode = false
-		$MightTimer.wait_time = 0.06
-		might_ended.emit()
+# Feeds the hidden momentum meter (see momentum.gd). No-op if the Momentum node is removed.
+func gain_momentum(kind: StringName) -> void:
+	var momentum = get_node_or_null("Momentum")
+	if momentum != null: momentum.add(kind)
 
 func _on_reset_pressed() -> void:
 	$Items/ScrollData/Data/Question/Texts.get_children().map(func (child): child.reset())
 	$Items/ScrollData/Data/Question/Texts.get_child(0).get_focus()
 	$Items/ScrollData/Data/Opens.reset(true)
+	reset_type_inputs()
 	
 	$Items/ScrollData/Data/ParentsContainer/ParentsFlow.reset()
 	$Items/ScrollData/Data/TagsContainer/TagsFlow.reset()
 	question.id = 0
+	question.mediaset_id = 0
+	refresh_media_preview()
+	question.created_at = 0
+	question.level_history = {}
+	question.alt_stats = {}
 
 func set_container() -> void:
-	load_thread = Thread.new()
-	load_thread.start(load_saved_questions_thread.bind(question.get_subject().get_dir_path()))
+	var dir_path = question.get_subject().get_dir_path()
+	var files = Array(DirAccess.get_files_at(dir_path)).filter(func (file: String): return file.ends_with(".tres"))
+	files.reverse() # Newest first, so rows can be appended in display order.
+	rows_to_create = files.map(func (file): return dir_path + "/" + file)
+	expected_total = files.size()
+	update_amount()
 	set_process(true)
 
-# Runs on load_thread. Only touches disk and the shared queue, never the scene tree.
-func load_saved_questions_thread(dir_path: String) -> void:
-	var files = Array(DirAccess.get_files_at(dir_path))
-	files.reverse() # Newest first, so rows can be appended in display order.
-	for filename in files:
-		if cancel_loading: break
-		var saved_question = ResourceLoader.load(dir_path + "/" + filename) as Question
-		if saved_question == null: continue
-		load_mutex.lock()
-		loaded_queue.push_back(saved_question)
-		load_mutex.unlock()
-	load_mutex.lock()
-	loading_done = true
-	load_mutex.unlock()
-
 func _process(_delta: float) -> void:
-	if load_thread == null:
-		set_process(false)
-		return
-	load_mutex.lock()
-	var batch = loaded_queue.duplicate()
-	loaded_queue.clear()
-	var done = loading_done
-	load_mutex.unlock()
-
 	var container_node = $QuestionsScroll/QuestionsContainer
 	var start = Time.get_ticks_usec()
 	var search_text: String = $Search/Elements/SearchBar.text.strip_edges()
-	while !batch.is_empty() && Time.get_ticks_usec() - start < ROW_BUDGET_USEC:
-		var saved_question: Question = batch.pop_front()
-		# A newer copy may already be in the list if it was saved while loading.
-		if container_node.has_node(str(saved_question.id)): continue
-		var row = make_question_row(saved_question)
-		container_node.add_child(row)
-		if !search_text.is_empty(): row.visible = row.get_text().containsn(search_text)
-	update_amount()
 
-	if !batch.is_empty():
-		# Out of time this frame; put the rest back in front for the next one.
-		load_mutex.lock()
-		loaded_queue = batch + loaded_queue
-		load_mutex.unlock()
-	elif done:
-		load_thread.wait_to_finish()
-		load_thread = null
+	# 1. Placeholder rows. A row may already exist if that question was saved meanwhile.
+	while !rows_to_create.is_empty() && Time.get_ticks_usec() - start < ROW_BUDGET_USEC:
+		var path: String = rows_to_create.pop_front()
+		var file_id = int(path.get_file().get_basename())
+		if container_node.has_node(str(file_id)): continue
+		var row = make_row(file_id)
+		row.set_placeholder()
+		row.visible = search_text.is_empty()
+		container_node.add_child(row)
+		load_queue.push_back(path)
+
+	# 2. Keep a few loads going.
+	while loading.size() < MAX_LOADS_IN_FLIGHT && !load_queue.is_empty():
+		var path: String = load_queue.pop_front()
+		if ResourceLoader.load_threaded_request(path) == OK: loading.push_back(path)
+
+	# 3. Fill the rows whose file finished loading.
+	for path in loading.duplicate():
+		var status = ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		loading.erase(path)
+		var row = container_node.get_node_or_null(str(int(path.get_file().get_basename())))
+		var saved_question: Question = ResourceLoader.load_threaded_get(path) as Question \
+			if status == ResourceLoader.THREAD_LOAD_LOADED else null
+		if row == null: continue # Deleted while loading.
+		if saved_question == null:
+			row.queue_free() # Unreadable file: drop its placeholder.
+			continue
+		fill_row(row, saved_question)
+		if !search_text.is_empty(): row.visible = row.get_text().containsn(search_text)
+
+	update_amount()
+	if rows_to_create.is_empty() && load_queue.is_empty() && loading.is_empty():
 		set_process(false)
 
 func _exit_tree() -> void:
-	if load_thread != null:
-		cancel_loading = true
-		load_thread.wait_to_finish()
-		load_thread = null
+	# Collect what is still loading so ResourceLoader can let go of it.
+	for path in loading: ResourceLoader.load_threaded_get(path)
+	loading.clear()
 
 func update_amount() -> void:
 	var count = $QuestionsScroll/QuestionsContainer.get_child_count()
+	if !rows_to_create.is_empty(): count = maxi(count, expected_total)
 	$SubjectBar/AmountBar/Amount.text = str(count).lpad(2, '0')
 
-func make_question_row(saved_question: Question) -> Node:
+func make_row(row_id: int) -> Node:
 	var row = saved_question_packed_scene.instantiate()
 	row.parent_pressed.connect(on_parent_pressed)
 	row.edit_pressed.connect(on_edit_pressed)
 	row.delete_pressed.connect(on_grid_delete_pressed)
 	row.reset_pressed.connect(on_reset_pressed)
-	row.name = str(saved_question.id)
-	row.id = saved_question.id
-	row.set_text(saved_question.question[0])
-	row.set_level(saved_question.experience_level)
+	row.name = str(row_id)
+	row.id = row_id
 	return row
+
+func fill_row(row: Node, saved_question: Question) -> void:
+	row.set_text(saved_question.question[0] if !saved_question.question.is_empty() else "")
+	row.set_level(saved_question.experience_level)
+	row.set_difficulty(saved_question.level)
+	row.set_is_parent($Items/ScrollData/Data/ParentsContainer/ParentsFlow.fetch().has(saved_question.id))
+
+func make_question_row(saved_question: Question) -> Node:
+	var row = make_row(saved_question.id)
+	fill_row(row, saved_question)
+	return row
+
+## Marks the listed questions that are parents of the one being created/edited.
+func refresh_parent_marks() -> void:
+	if !load_saved_questions: return
+	var parents = $Items/ScrollData/Data/ParentsContainer/ParentsFlow.fetch()
+	for row in $QuestionsScroll/QuestionsContainer.get_children():
+		row.set_is_parent(parents.has(row.id))
 
 # For a single question that was just saved or reset: update its row, or add it on top.
 func add_question_to_container(saved_question: Question) -> void:
@@ -146,8 +173,7 @@ func add_question_to_container(saved_question: Question) -> void:
 		row = make_question_row(saved_question)
 		container_node.add_child(row)
 	else:
-		row.set_text(saved_question.question[0])
-		row.set_level(saved_question.experience_level)
+		fill_row(row, saved_question)
 	container_node.move_child(row, 0)
 	update_amount()
 
@@ -162,31 +188,99 @@ func _on_question_delete_pressed() -> void:
 	print("Alt changed")
 	question_alt_changed.emit($Items/ScrollData/Data/Question/Texts.get_child_count() - 1)
 
+## Open and Choice can be combined; every other type stands alone.
+const COMBINABLE_TYPES = ["is_open", "is_choice"]
+
+func types_compatible(a: String, b: String) -> bool:
+	return a == b || (a in COMBINABLE_TYPES && b in COMBINABLE_TYPES)
+
+func set_type(flag: String, on: bool) -> void:
+	question.set(flag, on)
+	get_node(TYPES + TYPE_BUTTONS[flag]).set_pressed_no_signal(on)
+
+# A question always keeps at least one type: turning off the last one is undone.
+# Turning a type on turns off every type it can't be combined with.
+func toggle_type(flag: String) -> void:
+	if question.get_types().size() == 1 && question.get(flag):
+		set_type(flag, true)
+		return
+	var on = !question.get(flag)
+	if on:
+		for other in TYPE_BUTTONS:
+			if !types_compatible(flag, other): set_type(other, false)
+	set_type(flag, on)
+	refresh_sections()
+
+func refresh_sections() -> void:
+	$Items/ScrollData/Data/Opens.visible = question.is_open || question.is_choice
+	$Items/ScrollData/Data/Choices.visible = question.is_choice
+	$Items/ScrollData/Data/Match.visible = question.is_connect
+	$Items/ScrollData/Data/Table.visible = question.is_table
+	$Items/ScrollData/Data/Label.visible = question.is_label
+	$Items/ScrollData/Data/Schema.visible = question.is_schema
+	# Parameters only show for the types they affect. Hidden ones keep their value.
+	get_node(PARAMETERS + "Ordered").visible = question.is_open
+	get_node(PARAMETERS + "Gap").visible = question.is_open
+	get_node(PARAMETERS + "Shuffle").visible = question.is_table || question.is_connect
+	get_node(PARAMETERS + "Multichoice").visible = question.is_choice
+	get_node(PARAMETERS + "Strict").tooltip_text = "Case-sensitive answers." + \
+		("\nChoice: every option must be marked true or false." if question.is_choice else "")
+	refresh_multichoice()
+
+## Multichoice can be turned on by hand, and is forced on while Choice has more than one answer.
+func is_multichoice_forced() -> bool:
+	return $Items/ScrollData/Data/Opens.row_count() > 1
+
+func refresh_multichoice() -> void:
+	get_node(PARAMETERS + "Multichoice").set_pressed_no_signal(question.is_multichoice || is_multichoice_forced())
+
+func _on_multichoice_pressed() -> void:
+	question.is_multichoice = !question.is_multichoice
+	refresh_multichoice()
+
 func _on_open_pressed() -> void:
-	if question.get_types().size() == 1 && question.is_open: return
-	question.is_open = !question.is_open
-	$Items/ScrollData/Data/Opens.visible = question.is_open
+	toggle_type("is_open")
 
 func _on_choice_pressed() -> void:
-	if question.get_types().size() == 1 && question.is_choice: return
-	question.is_choice = !question.is_choice
-	$Items/ScrollData/Data/Opens.visible = (question.is_open || question.is_choice)
-	$Items/ScrollData/Data/Choices.visible = question.is_choice
+	toggle_type("is_choice")
 
 func _on_match_pressed() -> void:
-	if question.get_types().size() == 1 && question.is_connect: return
-	question.is_connect = !question.is_connect
-	$Items/ScrollData/Data/Match.visible = question.is_connect
+	toggle_type("is_connect")
 
 func _on_table_pressed() -> void:
-	if question.get_types().size() == 1 && question.is_table: return
-	question.is_table = !question.is_table
-	$Items/ScrollData/Data/Table.visible = question.is_table
+	toggle_type("is_table")
 
 func _on_label_pressed() -> void:
-	if question.get_types().size() == 1 && question.is_label: return
-	question.is_label = !question.is_label
-	$Items/ScrollData/Data/Label.visible = question.is_label
+	toggle_type("is_label")
+
+func _on_schema_pressed() -> void:
+	toggle_type("is_schema")
+
+## Loads types and parameters from a saved question onto the toggles.
+func apply_flags(from: Question) -> void:
+	for flag in TYPE_BUTTONS:
+		question.set(flag, from.get(flag))
+		get_node(TYPES + TYPE_BUTTONS[flag]).set_pressed_no_signal(from.get(flag))
+	# Older questions may mix incompatible types: keep the first one and what combines with it.
+	var kept = ""
+	for flag in TYPE_BUTTONS:
+		if !question.get(flag): continue
+		if kept == "": kept = flag
+		elif !types_compatible(kept, flag): set_type(flag, false)
+	if kept == "":
+		set_type("is_open", true)
+	for flag in PARAMETER_BUTTONS:
+		question.set(flag, from.get(flag))
+		get_node(PARAMETERS + PARAMETER_BUTTONS[flag]).set_pressed_no_signal(from.get(flag))
+	refresh_sections() # Also re-applies the forced Multichoice state.
+
+func reset_type_inputs() -> void:
+	$Items/ScrollData/Data/Choices.reset(true)
+	$Items/ScrollData/Data/Match.reset()
+	$Items/ScrollData/Data/Table.reset()
+	$Items/ScrollData/Data/Label.reset()
+	$Items/ScrollData/Data/Schema.set_data([])
+	question.label_mediaset_id = 0
 
 func _on_ordered_pressed() -> void:
 	question.is_order = !question.is_order
@@ -196,9 +290,6 @@ func _on_strict_pressed() -> void:
 
 func _on_gap_pressed() -> void:
 	question.is_gap = !question.is_gap
-
-func _on_veracity_pressed() -> void:
-	question.is_veracity = !question.is_veracity
 
 func _on_shuffle_pressed() -> void:
 	question.is_shuffle = !question.is_shuffle
@@ -217,6 +308,7 @@ func change_level(to: int) -> void:
 	var tar = $Items/ScrollData/Data/Question/GloballyRelevant/IncreaseLevel/Elements/Text
 	var texts = ['Beginner Level', 'Advanced Level', 'Dissertation', 'Master Level']
 	tar.text = texts[to - 1]
+	LevelStyle.apply($Items, to)
 
 func _on_add_tag_button_pressed() -> void:
 	var text: String = $Items/ScrollData/Data/Tag/Text.text.strip_edges()
@@ -227,32 +319,48 @@ func on_parent_pressed(id: int) -> void:
 	$Items/ScrollData/Data/ParentsContainer/ParentsFlow.add_parent(id)
 
 func on_grid_delete_pressed(id: int) -> void:
+	gain_momentum(&"delete_question")
 	var subj = question.get_subject()
+	var erased = subj.get_question(id)
+	if erased != null:
+		Main.queue_experience(subj.id, -erased.experience_level, -15)
+		Mediaset.update_users(erased, erased.get_media_uses(), true)
 	subj.erase_question(id)
 	subj.touch()
 	subj.save()
 
 func on_reset_pressed(id: int) -> void:
 	var to_reset = question.get_subject().get_question(id)
-	to_reset.experience_level = 1
+	to_reset.set_experience_level(1)
 	to_reset.save(false)
 	add_question_to_container(to_reset)
 	
 func on_edit_pressed(id: int) -> void:
 	var to_edit = question.get_subject().get_question(id)
-	var questions_difference = to_edit.question.size() - $Items/ScrollData/Data/Question/Texts.get_child_count()
-	if questions_difference > 0:
-		for i in range(questions_difference):
-			_on_add_question_alt_pressed()
-	elif questions_difference < 0:
-		for i in range(questions_difference * -1):
-			$Items/ScrollData/Data/Question/Texts.get_child((i * -1) -1).queue_free()
-	for i in range(to_edit.question.size()):
-		$Items/ScrollData/Data/Question/Texts.get_child(i - 1).set_text(to_edit.question[i - 1])
-	
-	if to_edit.has_media():
-		$Items/ScrollData/Data/Question/Image.texture = to_edit.get_mediaset().images[0]
+	# Match the number of question alts. Extra rows are taken out of the tree right away:
+	# a queue_free'd row would still sit there this frame and get the next question's text.
+	var texts_node = $Items/ScrollData/Data/Question/Texts
+	var wanted = maxi(to_edit.question.size(), 1)
+	while texts_node.get_child_count() > wanted:
+		var extra = texts_node.get_child(-1)
+		texts_node.remove_child(extra)
+		extra.queue_free()
+	while texts_node.get_child_count() < wanted:
+		_on_add_question_alt_pressed()
+	question_alt_changed.emit(wanted)
+	for i in range(wanted):
+		texts_node.get_child(i).set_text(to_edit.question[i] if i < to_edit.question.size() else "")
+
 	$Items/ScrollData/Data/Opens.replicate(to_edit.answer)
+	$Items/ScrollData/Data/Choices.replicate(to_edit.choices)
+	$Items/ScrollData/Data/Match.replicate(to_edit.match_a, to_edit.match_b)
+	$Items/ScrollData/Data/Table.replicate(to_edit.columns)
+	$Items/ScrollData/Data/Label.replicate(to_edit.labels, to_edit.get_label_texture())
+	$Items/ScrollData/Data/Schema.set_data(to_edit.schema)
+	question.mediaset_id = to_edit.mediaset_id
+	refresh_media_preview()
+	question.label_mediaset_id = to_edit.label_mediaset_id
+	apply_flags(to_edit)
 	
 	$Items/ScrollData/Data/ParentsContainer/ParentsFlow.replicate(to_edit.parents)
 	$Items/ScrollData/Data/TagsContainer/TagsFlow.replicate(to_edit.tags)
@@ -262,12 +370,18 @@ func on_edit_pressed(id: int) -> void:
 	question.misses = to_edit.misses
 	question.hit_streak = to_edit.hit_streak
 	question.miss_streak	 = to_edit.miss_streak	
+	# Level history carries over an edit; which alternatives were learned doesn't (they may have changed).
+	question.level_history = to_edit.level_history.duplicate(true)
+	question.alt_stats = {}
+	question.created_at = to_edit.created_at
+	question.last_time_leveled = to_edit.last_time_leveled
 	change_level(to_edit.level)
 
 func fetch_data() -> void:
 	question.question = $Items/ScrollData/Data/Question/Texts.get_children().map(func (question_row): return question_row.fetch())
-	question.created_at = Time.get_unix_time_from_system()
-	question.last_time_edited = question.created_at
+	question.last_time_edited = Time.get_unix_time_from_system()
+	if question.created_at == 0 || !subject.has_question(question.id):
+		question.created_at = question.last_time_edited
 	question.answer = $Items/ScrollData/Data/Opens.fetch()
 	question.choices = $Items/ScrollData/Data/Choices.fetch()
 	question.columns = $Items/ScrollData/Data/Table.fetch()
@@ -275,12 +389,11 @@ func fetch_data() -> void:
 	question.match_a = matches["a"]
 	question.match_b = matches["b"]
 	question.labels = $Items/ScrollData/Data/Label.fetch()
+	question.label_mediaset_id = Mediaset.store_single(question.label_mediaset_id, $Items/ScrollData/Data/Label.get_texture())
+	question.schema = $Items/ScrollData/Data/Schema.get_data()
 	
 	question.tags = $Items/ScrollData/Data/TagsContainer/TagsFlow.fetch()
 	question.parents = $Items/ScrollData/Data/ParentsContainer/ParentsFlow.fetch()
-	var images = [$Items/ScrollData/Data/Question/Image.texture]
-	for image in images.filter(func (img): return img != null):
-		question.get_or_create_mediaset().add_image(image)
 
 func play_submit_edit_voice() -> void:
 	if question.get_subject().has_question(question.id):
@@ -292,16 +405,21 @@ func play_submit_edit_voice() -> void:
 			$Voice.random_play("questions_new", 1.0)
 
 func _on_submit_pressed() -> void:
-	might_boost(45.0)
+	gain_momentum(&"edit_question" if subject.has_question(question.id) else &"new_question")
 	play_submit_edit_voice()
 	fetch_data()
+	var media_before = subject.get_question(question.id).get_media_uses() if subject.has_question(question.id) else {}
 	# Save or Edit Question. Also edit the Subject's last time saved variable.
 	if subject.has_question(question.id):
 		question.save()
 	else:
 		question.create()
-		subject.maximum_experience += 1
+		Main.queue_experience(subject.id, question.experience_level, 15)
 
+	# The media remembers the first question it was attached to (for the media library).
+	var media = Question.load_mediaset(question.mediaset_id)
+	if media != null: media.set_owner_question(question)
+	Mediaset.update_users(question, media_before)
 	subject.touch()
 	subject.save()
 	add_question_to_container(question)
@@ -310,20 +428,68 @@ func _on_submit_pressed() -> void:
 	$Items/ScrollData/Data/Question/Texts.get_child(0).get_focus()
 	$Items/ScrollData/Data/Question/Image.texture = null
 	$Items/ScrollData/Data/Opens.reset()
+	reset_type_inputs()
 	question.id = 0
 	question.mediaset_id = 0
+	refresh_media_preview()
 	question.hits = 0
 	question.misses = 0
 	question.hit_streak = 0
 	question.miss_streak = 0
 	question.experience_level = 1
+	question.level_history = {}
+	question.alt_stats = {}
+	question.created_at = 0
 
 func _on_close_pressed() -> void:
 	queue_free()
 
-func _on_images_pressed() -> void:
-	var img = DisplayServer.clipboard_get_image()
-	$Items/ScrollData/Data/Question/Image.texture = ImageTexture.create_from_image(img)
+# ==============================================================================
+# QUESTION MEDIA — shown above the question in quizzes. One mediaset per question; it can be
+# reused from the media library so the same file isn't stored twice.
+# ==============================================================================
+const PREVIEW_HEIGHT = 200.0
+var media_button: Button
+var media_note: Label
+
+func add_media_button() -> void:
+	media_button = Button.new()
+	media_button.text = "🖼 Media"
+	media_button.focus_mode = Control.FOCUS_NONE
+	media_button.tooltip_text = "Image, sound or video shown above the question"
+	media_button.pressed.connect(open_media_modal)
+	var row = $Items/ScrollData/Data/Question/GloballyRelevant
+	row.add_child(media_button)
+	row.move_child(media_button, $Items/ScrollData/Data/Question/GloballyRelevant/IncreaseLevel.get_index())
+	media_note = Label.new()
+	media_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	media_note.hide()
+	var question_box = $Items/ScrollData/Data/Question
+	question_box.add_child(media_note)
+	question_box.move_child(media_note, $Items/ScrollData/Data/Question/Image.get_index() + 1)
+
+func refresh_media_preview() -> void:
+	var media = Question.load_mediaset(question.mediaset_id)
+	var image_node: TextureRect = $Items/ScrollData/Data/Question/Image
+	image_node.texture = media.images[0] if media != null && !media.images.is_empty() else null
+	# A preview: never taller than PREVIEW_HEIGHT, never bigger than the image itself.
+	image_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image_node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var texture = image_node.texture
+	image_node.custom_minimum_size.y = 0.0 if texture == null else minf(PREVIEW_HEIGHT, texture.get_height())
+	if media_note == null: return
+	var kind = media.get_kind() if media != null else "empty"
+	media_note.visible = kind in ["sound", "video"]
+	media_note.text = "%s attached (#%d)" % ["♪ Sound" if kind == "sound" else "▶ Video", question.mediaset_id]
+	media_button.text = "🖼 Media ✓" if media != null else "🖼 Media"
+
+func open_media_modal() -> void:
+	MediaPicker.open(self, question.mediaset_id, ["image", "sound", "video"], set_question_media, "Question Media")
+
+func set_question_media(media_id: int) -> void:
+	question.mediaset_id = media_id
+	refresh_media_preview()
+
 
 
 func _on_search_bar_text_changed(new_text: String) -> void:

@@ -4,28 +4,33 @@ signal subject_was_focused(subject_id: int)
 
 @export var data_question_scene: PackedScene
 
-@onready var title = $M/Elements/Quick/MTitle/M/Name/Title
-@onready var description = $M/Elements/MTitle/VBox/Description
 var subject_id: int
 
-func _input(event: InputEvent) -> void:
-	if has_focus():
-		if event is InputEventKey:
-			if event.key_label == Key.KEY_ENTER:
-				_on_subject_pressed()
-		elif event is InputEventMouse:
-			if event.button_mask == MouseButton.MOUSE_BUTTON_LEFT:
-				_on_subject_pressed()
-	
+## First click selects (focus), a click on the selected one opens its questions. Arrows move
+## the selection, Enter opens. Hovering does nothing.
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton && event.pressed && event.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		if has_focus(): _on_subject_pressed()
+		else: grab_focus()
+	elif event.is_action_pressed("ui_accept") && has_focus():
+		accept_event()
+		_on_subject_pressed()
+
 func _ready() -> void:
+	refresh()
+
+## Shows the subject's current numbers (also after its questions were edited).
+func refresh() -> void:
 	var subject = Main.data.get_subject(subject_id)
-	#subject.update_experience()
+	if subject == null: return
 	set_title(subject.title)
 	set_description(subject.description)
 	var amount_of_questions = subject.size()
-	set_level((subject.experience / (amount_of_questions * 15)) * 15)
+	var maximum = maxi(amount_of_questions * 15, 1)
+	set_level((subject.experience / maximum) * 15)
 	set_questions_size(amount_of_questions)
-	var int_level = int((subject.experience / (amount_of_questions * 15)) * 15) + 1
+	var int_level = int((subject.experience / maximum) * 15) + 1
 	set_progress(amount_of_questions * int_level, subject.experience)
 	set_bookmark(subject.is_journey_eligible)
 
@@ -56,7 +61,9 @@ func _on_subject_pressed() -> void:
 	var question_scene = data_question_scene.instantiate()
 	question_scene.subject_id = subject_id
 	question_scene.title = $M/Elements/Quick/MTitle/M/Name/Title.text
-	add_child(question_scene)
+	# Opened over the whole Library screen; the card catches up when it closes.
+	get_tree().current_scene.add_child(question_scene)
+	question_scene.tree_exited.connect(func (): if is_inside_tree(): refresh())
 
 func _on_selected_focus_entered() -> void:
 	$Selected.show()
@@ -66,10 +73,10 @@ func _on_selected_focus_exited() -> void:
 	$Selected.hide()
 
 func _on_selected_mouse_entered() -> void:
-	grab_focus()
+	pass
 
 func _on_mouse_exited() -> void:
-	release_focus()
+	pass
 
 func _on_bookmark_bookmark_pressed(to: bool) -> void:
 	var subject = Main.data.get_subject(subject_id)

@@ -2,15 +2,16 @@ extends Control
 
 var thread = Thread.new()
 var data: Data
-@onready var http:= $HTTPRequest
-@onready var subject_http:= $SubjectHTTP
-@onready var question_http:= $QuestionHTTP
 
 signal wipe_finished
 signal update_finished
 signal signal_sync
 
+## Phone canvas: 720 px wide, portrait (the PC canvas is 1280x720 landscape).
+const MOBILE_SIZE = Vector2i(720, 1280)
+
 func _ready() -> void:
+	if is_mobile(): get_window().content_scale_size = MOBILE_SIZE
 	if FileAccess.file_exists("user://data.tres"):
 		data = ResourceLoader.load("user://data.tres")
 	else:
@@ -31,6 +32,53 @@ func _ready() -> void:
 	for subject in data.get_subjects():
 		subject.maximum_experience = subject.size() * 15
 		subject.update_experience()
+
+# ==============================================================================
+# SUBJECT EXPERIENCE — question level changes add up here and are saved once per frame,
+# so grading a whole quiz saves each subject once instead of once per question.
+# ==============================================================================
+var _pending_experience: Dictionary = {} # subject id -> Vector2i(xp delta, maximum delta)
+var _experience_flush_queued:= false
+
+func queue_experience(subject_id: int, xp_delta: int, max_delta:= 0) -> void:
+	_pending_experience[subject_id] = _pending_experience.get(subject_id, Vector2i.ZERO) + Vector2i(xp_delta, max_delta)
+	if !_experience_flush_queued:
+		_experience_flush_queued = true
+		flush_experience.call_deferred()
+
+func flush_experience() -> void:
+	_experience_flush_queued = false
+	for subject_id in _pending_experience:
+		var change: Vector2i = _pending_experience[subject_id]
+		var subject = data.get_subject(subject_id)
+		if subject != null && change != Vector2i.ZERO:
+			subject.apply_experience(change.x, change.y)
+	_pending_experience.clear()
+
+# ==============================================================================
+# SCENES — every screen has a PC (landscape) and a phone (portrait) layout using the same script.
+# ==============================================================================
+const SCENES = {
+	"main": ["res://scenes/main.tscn", "res://scenes/mobile/main_mobile.tscn"],
+	"library": ["res://scenes/data/data_subject.tscn", "res://scenes/mobile/subjects_mobile.tscn"],
+	"freestyle": ["res://scenes/freestyle.tscn", "res://scenes/mobile/freestyle_mobile.tscn"],
+	"quiz": ["res://scenes/quiz/quiz.tscn", "res://scenes/mobile/quiz_mobile.tscn"],
+	"journey": ["res://scenes/journey/journey.tscn", "res://scenes/mobile/journey_mobile.tscn"],
+	"sync": ["res://scenes/sync/sync_hub.tscn", "res://scenes/mobile/sync_hub_mobile.tscn"],
+}
+
+## Phone layouts on mobile devices (or when run with "-- --mobile" to try them on PC).
+func is_mobile() -> bool:
+	return OS.has_feature("mobile") || "--mobile" in OS.get_cmdline_user_args()
+
+func scene_path(key: String) -> String:
+	var paths: Array = SCENES[key]
+	var path: String = paths[1] if is_mobile() else paths[0]
+	return path if ResourceLoader.exists(path) else paths[0]
+
+## Changes to a screen by name (see SCENES).
+func go(key: String) -> void:
+	get_tree().change_scene_to_file(scene_path(key))
 
 func begin_update() -> void:
 	thread.start(update)

@@ -3,11 +3,32 @@ extends Panel
 @export var data_subject_scene: PackedScene
 @export var freestyle_scene: PackedScene
 @export var journey_scene: PackedScene
+const OPEN_ATTEMPT = preload("res://scenes/quiz/open_attempt.tscn")
 
 func _ready() -> void:
-	$BGM.play()
+	Soundtrack.play(&"main_menu", $BGM)
 	$Overlay/ScrollLoopAnim.play("scroll")
 	Main.wipe_out()
+	add_pop_quiz()
+
+## Shows up on its own, under the illustration, when there's something to ask.
+func add_pop_quiz() -> void:
+	var pop = PopQuiz.make(OPEN_ATTEMPT)
+	if pop == null: return
+	# PopQuizSlot marks where it goes in each layout (PC or phone).
+	pop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	$PopQuizSlot.add_child(pop)
+
+func _on_sync_button_focus_entered() -> void:
+	$CursorSFX.play()
+	$Outline/Mask/Texture.texture = load("res://graphics/backgrounds/library.png")
+	$ChangeIlust.play("slide_in")
+
+func _on_sync_pressed() -> void:
+	$SelectSFX.play()
+	Main.wipe_in()
+	await Main.wipe_finished
+	Main.go("sync")
 
 func _on_scroll_loop_anim_animation_finished(_anim_name: StringName) -> void:
 	$Overlay/ScrollLoopAnim.play("scroll")
@@ -36,7 +57,7 @@ func _on_subjects_pressed() -> void:
 	$SelectSFX.play()
 	Main.wipe_in()
 	await Main.wipe_finished
-	get_tree().change_scene_to_packed(data_subject_scene)
+	Main.go("library")
 	
 	# add_child(data_subject_scene.instantiate())
 
@@ -52,11 +73,11 @@ func _on_freestyle_button_pressed() -> void:
 	$SelectSFX.play()
 	Main.wipe_in()
 	await Main.wipe_finished
-	get_tree().change_scene_to_packed(freestyle_scene)
+	Main.go("freestyle")
 
 
 func _on_journey_button_pressed() -> void:
 	$SelectSFX.play()
 	Main.wipe_in()
 	await Main.wipe_finished
-	get_tree().change_scene_to_packed(journey_scene)
+	Main.go("journey")

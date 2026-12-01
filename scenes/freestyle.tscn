@@ -6,7 +6,23 @@
 [ext_resource type="FontFile" uid="uid://b5hv4vumrlxlb" path="res://fonts/ContinuumMedium.ttf" id="3_realq"]
 [ext_resource type="PackedScene" uid="uid://cic476gke6ejk" path="res://scenes/freestyle/subject.tscn" id="5_realq"]
 [ext_resource type="PackedScene" uid="uid://bg238dkkbuae" path="res://scenes/data/back_buton.tscn" id="6_dsjbm"]
-[ext_resource type="AudioStream" uid="uid://cv5p0d5ixdb6j" path="res://audio/tracks/weave_prep.ogg" id="7_dsjbm"]
+[ext_resource type="Texture2D" uid="uid://b4mjun0mwc3lt" path="res://graphics/icons/magnifying-glass.svg" id="7_search"]
+[ext_resource type="FontFile" uid="uid://djqlkih7hivms" path="res://fonts/DMSans-Bold.ttf" id="8_search"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_search"]
+bg_color = Color(1, 1, 1, 0.5254902)
+border_width_left = 10
+border_width_top = 10
+border_width_right = 10
+border_width_bottom = 10
+border_color = Color(1, 1, 1, 1)
+border_blend = true
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_search"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fqf8e"]
 bg_color = Color(0.10905232, 0.2707475, 0.5304315, 1)
@@ -135,7 +151,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 61.0
-offset_top = 114.0
+offset_top = 128.0
 offset_right = -39.0
 offset_bottom = -108.0
 grow_horizontal = 2
@@ -146,9 +162,51 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
+[node name="Search" type="Panel" parent="." unique_id=1414286190]
+custom_minimum_size = Vector2(0, 43)
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 61.0
+offset_top = 74.0
+offset_right = -39.0
+offset_bottom = 117.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_search")
+
+[node name="Elements" type="HBoxContainer" parent="Search" unique_id=1414286191]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 6.0
+offset_right = -20.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SearchIcon" type="TextureRect" parent="Search/Elements" unique_id=1414286192]
+modulate = Color(0.19607843, 0.1882353, 0.23137255, 1)
+layout_mode = 2
+texture = ExtResource("7_search")
+expand_mode = 2
+
+[node name="SearchBar" type="LineEdit" parent="Search/Elements" unique_id=1414286193]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
+theme_override_colors/font_placeholder_color = Color(0.19431168, 0.18630001, 0.23, 0.6745098)
+theme_override_colors/caret_color = Color(0.297, 0.43010008, 0.66, 1)
+theme_override_colors/selection_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
+theme_override_fonts/font = ExtResource("8_search")
+theme_override_styles/normal = SubResource("StyleBoxEmpty_search")
+theme_override_styles/read_only = SubResource("StyleBoxEmpty_search")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_search")
+placeholder_text = "Search by Title"
+caret_blink = true
+
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=2014312309]
-stream = ExtResource("7_dsjbm")
-autoplay = true
 
 [node name="TextEdit" type="TextEdit" parent="AudioStreamPlayer" unique_id=1467315312]
 offset_right = 8.0
@@ -184,12 +242,22 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 820.0
+offset_left = 760.0
 offset_top = 644.0
 offset_right = -22.0
 offset_bottom = -44.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="PracticeButton" type="Button" parent="Levels" unique_id=1220152790]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_hidf3")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_dsjbm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wodw0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_dsjbm")
+toggle_mode = true
+button_group = SubResource("ButtonGroup_mxjf0")
+text = "Practice"
 
 [node name="FirstButton" type="Button" parent="Levels" unique_id=1220152767]
 layout_mode = 2
@@ -221,6 +289,8 @@ toggle_mode = true
 button_group = SubResource("ButtonGroup_mxjf0")
 text = "Exam"
 
+[connection signal="pressed" from="Levels/PracticeButton" to="." method="change_level" binds= [0]]
 [connection signal="pressed" from="Levels/FirstButton" to="." method="change_level" binds= [1]]
+[connection signal="text_changed" from="Search/Elements/SearchBar" to="." method="_on_search_bar_text_changed"]
 [connection signal="pressed" from="Levels/SecondButton" to="." method="change_level" binds= [2]]
 [connection signal="pressed" from="Levels/ExamButton" to="." method="change_level" binds= [4]]

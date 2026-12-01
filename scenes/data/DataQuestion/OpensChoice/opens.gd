@@ -10,6 +10,10 @@ var is_order_enabled:= false
 
 func _ready() -> void:
 	if start_with_row_included: _on_add_answer_pressed()
+	$Rows.child_order_changed.connect(func (): if is_inside_tree(): row_count_changed.emit())
+
+func row_count() -> int:
+	return $Rows.get_children().filter(func (row): return !row.is_queued_for_deletion()).size()
 
 func _on_row_delete_pressed() -> void:
 	row_count_changed.emit()
@@ -29,9 +33,7 @@ func hide_orders() -> void:
 
 func fetch(as_choices:= choice_mode, veracity:= true_veracity) -> Array:
 	if as_choices:
-		return $Rows.get_children().map(func (row): 
-			return {"texts": row.fetch(), "veracity": veracity, "media": []}
-		)
+		return $Rows.get_children().map(func (row): return row.fetch_entry(veracity))
 	else:
 		return $Rows.get_children().map(func (row): return row.fetch())
 
@@ -42,6 +44,9 @@ func reset(full:= false):
 	)
 
 func replicate(array: Array) -> void:
+	if array.is_empty():
+		reset(true)
+		return
 	var difference = array.size() - $Rows.get_child_count()
 	if difference > 0:
 		for i in range(difference):
@@ -50,4 +55,5 @@ func replicate(array: Array) -> void:
 		for i in range((difference) * -1):
 			$Rows.get_child((i * -1) -1).queue_free()
 	for i in range(array.size()):
-		$Rows.get_child(i).replicate(array[i]["texts"])
+		if array[i] is Dictionary: $Rows.get_child(i).replicate_entry(array[i])
+		else: $Rows.get_child(i).replicate(Array(array[i]))

@@ -4,18 +4,23 @@ var subject_id:= 6
 
 signal pressed(id: int)
 signal focused(id: int)
+signal hovered(id: int)
+signal unhovered
 
 func _ready() -> void:
 	set_title(Main.data.get_subject(subject_id).title)
+	mouse_exited.connect(func (): unhovered.emit())
 
-func _input(event: InputEvent) -> void:
-	if has_focus():
-		if event is InputEventKey:
-			if Key.KEY_ENTER == event.key_label:
-				_on_pressed()
-		elif event is InputEventMouse:
-			if event.button_mask == MouseButton.MOUSE_BUTTON_LEFT:
-				_on_pressed()
+## First click selects (focus), a click on the selected one starts it. Arrows move the
+## selection, Enter starts it. Hovering only previews the title.
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton && event.pressed && event.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		if has_focus(): _on_pressed()
+		else: grab_focus()
+	elif event.is_action_pressed("ui_accept") && has_focus():
+		accept_event()
+		_on_pressed()
 
 
 func _on_focus_entered() -> void:
@@ -26,7 +31,7 @@ func _on_focus_exited() -> void:
 	$Focus.hide()
 
 func _on_mouse_entered() -> void:
-	grab_focus()
+	hovered.emit(subject_id)
 
 func _on_pressed() -> void:
 	pressed.emit(subject_id)

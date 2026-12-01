@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="QuizFormat" format=3]
+
+[ext_resource type="Script" path="res://resources/quiz_format.gd" id="1_fmt"]
+
+[resource]
+script = ExtResource("1_fmt")
+title = "Standard"
+header_lines = PackedStringArray("small: {year}", "emblem:", "text: {school}", "text: {level}", "title: {subject}", "pair: Examination Time: | {start} — {end}", "bar:")
+footer_lines = PackedStringArray("text: Good job!")

@@ -30,6 +30,5 @@ func fetch() -> Array:
 func edit() -> void:
 	var edit_scene = edit_shortcut.instantiate()
 	edit_scene.subject_id = question.subject_id
-	edit_scene.load_saved_questions = false
 	add_child(edit_scene)
 	edit_scene.on_edit_pressed(question.id)

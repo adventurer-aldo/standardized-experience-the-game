@@ -1,101 +1,56 @@
-[gd_scene format=3 uid="uid://wlnv0uajs0gk"]
+[gd_scene load_steps=4 format=3 uid="uid://wlnv0uajs0gk"]
 
 [ext_resource type="Script" uid="uid://rko5wynj0fn6" path="res://scenes/data/DataQuestion/Label/label.gd" id="1_i3osk"]
 [ext_resource type="PackedScene" uid="uid://ceo45d0daaeso" path="res://scenes/data/DataQuestion/Label/row.tscn" id="2_arwv5"]
-[ext_resource type="Texture2D" uid="uid://bp2l8unff6x5l" path="res://graphics/whitesquare.png" id="3_umb2v"]
+[ext_resource type="Script" path="res://scenes/data/DataQuestion/Label/label_canvas.gd" id="3_canvas"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ee4bf"]
-bg_color = Color(1, 1, 1, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0, 0, 0, 1)
-corner_radius_top_left = 19
-corner_radius_top_right = 19
-corner_radius_bottom_right = 19
-corner_radius_bottom_left = 19
-
-[node name="Label" type="VBoxContainer" unique_id=2126752616]
-anchors_preset = 15
+[node name="Label" type="VBoxContainer"]
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
 grow_horizontal = 2
-grow_vertical = 2
 script = ExtResource("1_i3osk")
 open_row = ExtResource("2_arwv5")
 
-[node name="MainElements" type="HBoxContainer" parent="." unique_id=1499163743]
+[node name="ActionButtons" type="HBoxContainer" parent="."]
 layout_mode = 2
 
-[node name="Canvas" type="TextureRect" parent="MainElements" unique_id=191481217]
-show_behind_parent = true
-custom_minimum_size = Vector2(0, 509.25)
+[node name="GetImage" type="Button" parent="ActionButtons"]
 layout_mode = 2
 size_flags_horizontal = 3
-texture = ExtResource("3_umb2v")
-expand_mode = 2
+focus_mode = 0
+tooltip_text = "Paste the image from the clipboard."
+text = "Paste Image"
 
-[node name="Markers" type="Control" parent="MainElements/Canvas" unique_id=635012238]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="ActionButtons" type="HBoxContainer" parent="." unique_id=701956773]
-layout_mode = 2
-
-[node name="AddLabel" type="Button" parent="ActionButtons" unique_id=654914437]
+[node name="AddLabel" type="Button" parent="ActionButtons"]
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "New label. Then drag on the image to draw its area."
 text = "Add Label"
 
-[node name="End" type="Button" parent="ActionButtons" unique_id=1630924737]
+[node name="End" type="Button" parent="ActionButtons"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "End Labeling"
+focus_mode = 0
+text = "Stop Drawing"
 
-[node name="Undo" type="Button" parent="ActionButtons" unique_id=466490355]
+[node name="Undo" type="Button" parent="ActionButtons"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Undo"
+focus_mode = 0
+text = "Undo Stroke"
 
-[node name="GetImage" type="Button" parent="ActionButtons" unique_id=1070747418]
+[node name="Canvas" type="Control" parent="."]
+custom_minimum_size = Vector2(0, 300)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Fetch Image"
+script = ExtResource("3_canvas")
 
-[node name="LabelRows" type="VBoxContainer" parent="." unique_id=1261037731]
+[node name="LabelRows" type="VBoxContainer" parent="."]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Markers" type="Control" parent="." unique_id=347456227]
-visible = false
-layout_mode = 2
-
-[node name="Number" type="Label" parent="Markers" unique_id=960598539]
-layout_mode = 0
-offset_right = 42.0
-offset_bottom = 36.0
-theme_override_colors/font_color = Color(0, 0, 0, 1)
-text = "1"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Panel" type="Panel" parent="Markers/Number" unique_id=1028694806]
-show_behind_parent = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_ee4bf")
-
+[connection signal="pressed" from="ActionButtons/GetImage" to="." method="_on_get_image_pressed"]
 [connection signal="pressed" from="ActionButtons/AddLabel" to="." method="_on_add_label_pressed"]
 [connection signal="pressed" from="ActionButtons/End" to="." method="_on_end_pressed"]
-[connection signal="pressed" from="ActionButtons/End" to="." method="_on_end_drawing_pressed"]
 [connection signal="pressed" from="ActionButtons/Undo" to="." method="_on_undo_pressed"]
-[connection signal="pressed" from="ActionButtons/GetImage" to="." method="_on_get_image_pressed"]

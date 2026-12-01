@@ -2,17 +2,21 @@ extends MarginContainer
 
 signal pressed
 
-func _input(event: InputEvent) -> void:
-	if has_focus():
-		if event is InputEventKey:
-			if Key.KEY_ENTER == event.key_label:
-				pressed.emit()
-		elif event is InputEventMouse:
-			if event.button_mask == MouseButton.MOUSE_BUTTON_LEFT:
-				pressed.emit()
+## One click acts. Moving the mouse over it focuses it (so does the keyboard); the mouse only
+## takes focus when it actually moves, so typing elsewhere isn't interrupted by a still cursor.
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion && event.relative != Vector2.ZERO && !has_focus():
+		grab_focus()
+	elif event is InputEventMouseButton && event.pressed && event.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		grab_focus()
+		pressed.emit()
+	elif event.is_action_pressed("ui_accept") && has_focus():
+		accept_event()
+		pressed.emit()
 
 func _on_mouse_entered() -> void:
-	grab_focus()
+	pass
 
 func _on_focus_entered() -> void:
 	$Anims.play("focused")

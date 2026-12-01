@@ -9,6 +9,10 @@ extends Resource
 @export var last_question_id:= 0
 
 @export var is_journey_eligible:= false
+## How a journey averages this subject: T1, T2 (tests) and D (dissertation).
+## Empty = Chair.DEFAULT_FORMULA, "(T1 + T2) / 2". E.g. "(T1 + T2) * 0.4 + D * 0.2".
+## Local only for now (not synced with the cloud).
+@export var average_formula:= ""
 
 @export_category("Experience")
 @export var level:= 0
@@ -37,6 +41,12 @@ func create() -> void:
 	save()
 
 func erase() -> void:
+	# Its chair in the current journey goes with it.
+	if Main.data.last_journey_id > 0:
+		var journey = Main.data.get_last_journey()
+		if journey != null:
+			var chair = journey.get_chair(id)
+			if chair != null: chair.erase()
 	DirAccess.remove_absolute(get_file_path())
 	DirAccess.remove_absolute(get_dir_path())
 
@@ -76,7 +86,7 @@ func save(post:= true) -> void:
 		DirAccess.make_dir_recursive_absolute(get_dir_path())
 	ResourceSaver.save(self, get_file_path(), ResourceSaver.FLAG_COMPRESS)
 	if post:
-		Main.subject_http.request("https://standardized-experience-cloud.adventureraldo.workers.dev/api/subject/", ["Content-type: application/json"], HTTPClient.METHOD_POST,
+		Main.get_node("SubjectHTTP").request("https://standardized-experience-cloud.adventureraldo.workers.dev/api/subject/", ["Content-type: application/json"], HTTPClient.METHOD_POST,
 		JSON.stringify([get_dictionary()]))
 
 ## Marks the subject as just edited (a question was created, edited or deleted).
@@ -113,6 +123,14 @@ func update_experience() -> void:
 	experience = xp
 	print(experience)
 	level = int((float(experience) / float(maximum_experience)) * 15.0)
+	save(false)
+
+## Applies a change in experience (sum of question levels) and maximum, and saves.
+func apply_experience(xp_delta: int, max_delta:= 0) -> void:
+	experience = maxf(experience + xp_delta, 0.0)
+	maximum_experience = maxi(maximum_experience + max_delta, 0)
+	if maximum_experience > 0:
+		level = clampi(int(experience / float(maximum_experience) * 15.0), 0, 15)
 	save(false)
 
 func update_level() -> void:

@@ -11,9 +11,93 @@ class_name Quiz
 @export var saved_grade:= -1.0
 @export var should_ambush:= true
 @export var template:= 0
+## Kept so the quiz still makes sense if the subject is deleted.
+@export var subject_title:= ""
+## Extraordinary Exam: every usable question of the subject (the grade is out of all of them).
+@export var total_questions:= 0
+## The sheet's look (a QuizFormat name) and what was written in its fields.
+@export var format:= QuizFormat.DEFAULT
+@export var field_values: Dictionary = {}
+
+## Chance a quiz that allows it gets ambush questions.
+const AMBUSH_CHANCE = 1.0 / 3.0
+## Practice (level 0) only asks questions below this experience_level.
+const PRACTICE_MAX_EXPERIENCE = 3
+
+## The one place quizzes are made (freestyle, the quiz's "next" loop and journeys).
+## `options` sets any Quiz property (journey_id, journey_test, mini_test, question_levels,
+## speech, format). Saved and made the last quiz, which the quiz scene plays. Null if the
+## subject has nothing to ask at this level.
+static func make(subject_id: int, quiz_level: int, options:= {}) -> Quiz:
+	var quiz = Quiz.new()
+	quiz.subject_id = subject_id
+	quiz.level = quiz_level
+	for key in options: quiz.set(key, options[key])
+	if quiz.is_in_journey() && !options.has("format"): quiz.format = "exam_sheet"
+	if quiz.get_subject() == null: return null
+	if !quiz.is_extraordinary() && quiz.get_filtered_questions(!quiz.is_in_journey()).is_empty(): return null
+	quiz.id = Main.data.next_quiz_id()
+	quiz.create()
+	if !quiz.generate():
+		quiz.delete()
+		return null
+	if quiz.allows_ambush() && randf() < AMBUSH_CHANCE:
+		quiz.generate_ambush_questions()
+	quiz.save()
+	return quiz
+
+@export_category("Journey")
+## Which Chair test this quiz grades (see Chair.TESTS). Empty outside journeys.
+@export var journey_test: StringName
+## 1 or 2: only that mini test's questions (tagged MT1/MT2, or MT + that level).
+@export var mini_test:= 0
+## When not empty, overrides which question levels `level` picks from.
+@export var question_levels: Array = []
+## Speech dissertation: long typed answers, next-word hints, graded by closeness.
+@export var speech:= false
+
+func is_in_journey() -> bool:
+	return journey_id > 0
+
+## The name shown in the quiz header.
+func get_title() -> String:
+	if is_in_journey() && Chair.TESTS.has(journey_test):
+		return Chair.TESTS[journey_test].label
+	return Soundtrack.QUIZ_LEVELS[level] if level < Soundtrack.QUIZ_LEVELS.size() else "Quiz"
+
+## Minutes a journey quiz lasts, by test. Freestyle quizzes last FREESTYLE_MINUTES.
+const JOURNEY_MINUTES = {&"first": 9, &"second": 9, &"reposition": 9, &"mini_test_1": 12,
+	&"mini_test_2": 12, &"dissertation": 12, &"exam": 15, &"recurrence": 10, &"extraordinary": 240}
+const FREESTYLE_MINUTES = 10
+## Extraordinary starts with this many questions that have no parents.
+const EXTRAORDINARY_START = 10
+
+func is_extraordinary() -> bool:
+	return level == Soundtrack.EXTRAORDINARY_LEVEL
+
+func get_duration() -> float:
+	if is_in_journey(): return JOURNEY_MINUTES.get(journey_test, FREESTYLE_MINUTES) * 60.0
+	return FREESTYLE_MINUTES * 60.0
+
+## Journey ambushes only bring questions of the tests seen so far; exams have none.
+func allows_ambush() -> bool:
+	if is_extraordinary(): return false
+	return !is_in_journey() || journey_test in [&"first", &"second", &"reposition"]
+
+func get_ambush_levels() -> Array:
+	match journey_test:
+		&"first": return [1]
+		&"second": return [1, 2]
+		&"reposition": return [1, 2] if 2 in question_levels else [1]
+	return []
 
 func get_subject() -> Subject:
-	return ResourceLoader.load("user://subjects/" + str(subject_id).lpad(10, '0') + ".tres")
+	var path = "user://subjects/" + str(subject_id).lpad(10, '0') + ".tres"
+	return ResourceLoader.load(path) if FileAccess.file_exists(path) else null
+
+func get_subject_title() -> String:
+	var subject = get_subject()
+	return subject.title if subject != null else subject_title
 
 func get_dir_path() -> String:
 	return "user://quizzes/" + str(id).lpad(10, '0')
@@ -23,7 +107,8 @@ func get_file_path() -> String:
 
 func create() -> void:
 	start_time = Time.get_unix_time_from_system()
-	end_time = start_time + 600.0
+	end_time = start_time + get_duration()
+	if get_subject() != null: subject_title = get_subject().title
 	DirAccess.make_dir_recursive_absolute(get_dir_path())
 	save()
 
@@ -37,6 +122,7 @@ func save() -> void:
 
 func generate() -> bool:
 	randomize()
+	if is_extraordinary(): return generate_extraordinary()
 	var questions = get_filtered_questions(!(journey_id > 0))
 	
 	# Give priority to questions with a miss streak
@@ -46,19 +132,39 @@ func generate() -> bool:
 	var min_questions:= 11
 	if level == 4:
 		min_questions += 20
-	questions = questions.slice(0, randi() % 10 + min_questions)
+	var amount = randi() % 10 + min_questions
+	if speech: amount = 1 + randi() % 3
+	questions = questions.slice(0, amount)
 	questions.shuffle()
 	for question in questions:
-		var possible_types = question.get_types().filter(func (type: String): 
-			return ['choice', 'open'].has(type)
-		)
-		possible_types.shuffle()
-		question.attempt_type = possible_types[0]
 		question.is_ambush = false
 		move_question_to_quiz(question, questions.find(question))
 	return questions.size() > 0
 
+## Every question counts; it starts with the first ones that have no parents.
+func generate_extraordinary() -> bool:
+	var usable = get_subject().get_questions().filter(func (q: Question): return !q.get_quiz_types().is_empty())
+	total_questions = usable.size()
+	var roots = usable.filter(func (q: Question): return q.parents.is_empty())
+	roots.sort_custom(func (a: Question, b: Question): return a.id < b.id)
+	roots = roots.slice(0, EXTRAORDINARY_START)
+	for i in roots.size():
+		roots[i].is_ambush = false
+		move_question_to_quiz(roots[i], i)
+	save()
+	return !roots.is_empty()
+
+## Questions not in the quiz yet whose parents were all solved (ids in `solved_ids`).
+func get_unlocked_children(solved_ids: Array, in_quiz_ids: Array) -> Array[Question]:
+	var res: Array[Question] = []
+	for q in get_subject().get_questions():
+		if q.parents.is_empty() || q.id in in_quiz_ids || q.get_quiz_types().is_empty(): continue
+		if q.parents.all(func (p): return int(p) in solved_ids): res.push_back(q)
+	res.sort_custom(func (a: Question, b: Question): return a.id < b.id)
+	return res
+
 func generate_ambush_questions() -> void:
+	if !allows_ambush(): return
 	var questions = get_ambush_questions()
 	for question in questions:
 		question.is_ambush = true
@@ -92,8 +198,17 @@ func get_filtered_questions(block_unsolved_parents:= true) -> Array[Question]:
 	var res:= get_subject().get_questions()
 	# Filter based on quiz's level
 	res = res.filter(func (question: Question):
+		if mini_test > 0:
+			return question.is_mini_test(mini_test)
+		if speech:
+			return question.level == 3 && question.has_tag("speech")
+		if !question_levels.is_empty():
+			return question.level in question_levels
 		match level:
-			0, 4, 5, 6:
+			0:
+				# Practice leans on hints; questions past PRACTICE_MAX_EXPERIENCE no longer need them.
+				return question.level != 3 && question.experience_level < PRACTICE_MAX_EXPERIENCE
+			4, 5, 6:
 				return question.level != 3
 			1:
 				return question.level == 1
@@ -101,14 +216,15 @@ func get_filtered_questions(block_unsolved_parents:= true) -> Array[Question]:
 				return question.level == 2
 			3:
 				return question.level == 3
+		return false
 	)
 	# Filter based on the parents having completed basic mastery
 	if block_unsolved_parents:
 		res = res.filter(func (question: Question):
 			return question.are_parents_decent()
 		)
-	# Filter based on question type (This is only because other types haven't been properly implemented yet.)
-	res = res.filter(func (question: Question): return (question.is_open || question.is_choice))
+	# Filter out questions with no type that has enough data filled in to be asked.
+	res = res.filter(func (question: Question): return !question.get_quiz_types().is_empty())
 	# Filter based on not being in the leveling queue
 	res = res.filter(func (question: Question): return !question.is_level_up_queued)
 	return res
@@ -120,6 +236,9 @@ func get_ambush_questions() -> Array[Question]:
 	var questions = all_queued_questions.filter(func (question: Question):
 		return question.subject_id == subject_id && (journey_id > 0 || question.are_parents_decent())
 	)
+	if is_in_journey():
+		var levels = get_ambush_levels()
+		questions = questions.filter(func (question: Question): return question.level in levels)
 	randomize()
 	questions.shuffle()
 	var chosen_ambush_questions = questions.slice(0, 4)
@@ -131,18 +250,6 @@ func size() -> int:
 	return DirAccess.get_files_at("user://quizzes/" + str(id).lpad(10, "0")).size()
 
 func move_question_to_quiz(question: Question, positioning: int) -> void:
-	randomize()
-	var types = question.get_types()
-	types.shuffle()
-	question.attempt_type = types[0]
-	match question.attempt_type:
-		"choice":
-			for i in question.answer:
-				var shuffled_ans: Array = i["texts"].duplicate()
-				shuffled_ans.shuffle()
-				question.formulated_variables.push_back(shuffled_ans[0])
-			var shuffled_choices: Array = question.choices.duplicate()
-			question.choices.shuffle()
-			for i in randi_range(0, shuffled_choices.size()):
-				question.formulated_variables.push_back(shuffled_choices[i])
+	# What the attempt shows is decided once here, so it's stored with the quiz.
+	question.formulate(["open"] if speech else [])
 	question.save_to_quiz(id, positioning)

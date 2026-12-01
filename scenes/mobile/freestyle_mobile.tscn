@@ -1,173 +1,307 @@
-[gd_scene format=3 uid="uid://d3vcdfc2lmw1g"]
+[gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://cli4eqt6a0k7m" path="res://scenes/mobile/freestyle_mobile.gd" id="1_8nlef"]
-[ext_resource type="Script" uid="uid://bgqglerkcylxx" path="res://addons/SmoothScroll/smooth_scroll_container.gd" id="2_ilusb"]
-[ext_resource type="Script" uid="uid://b7h0k2h2qwlqv" path="res://addons/SmoothScroll/scroll_damper/expo_scroll_damper.gd" id="3_raqke"]
-[ext_resource type="Script" uid="uid://3m3nb5gr1tfd" path="res://scenes/mobile/subjects_container.gd" id="4_334i4"]
-[ext_resource type="PackedScene" uid="uid://cnt8nubec41i7" path="res://scenes/mobile/freestyle/subject_button.tscn" id="4_raqke"]
-[ext_resource type="FontFile" uid="uid://djqlkih7hivms" path="res://fonts/DMSans-Bold.ttf" id="6_3nlwv"]
-[ext_resource type="FontFile" uid="uid://rc72ny274tp4" path="res://fonts/ContinuumBold.ttf" id="7_nv6u8"]
+[ext_resource type="Script" uid="uid://dhj6k8lydl4l8" path="res://scenes/freestyle.gd" id="1_dwhrs"]
+[ext_resource type="Texture2D" uid="uid://ejk8mymsv7ff" path="res://graphics/mainpattern.png" id="1_fgj2f"]
+[ext_resource type="PackedScene" uid="uid://bg7bp0isxc8bv" path="res://scenes/user_display/user.tscn" id="2_liqd6"]
+[ext_resource type="FontFile" uid="uid://b5hv4vumrlxlb" path="res://fonts/ContinuumMedium.ttf" id="3_realq"]
+[ext_resource type="PackedScene" uid="uid://cic476gke6ejk" path="res://scenes/freestyle/subject.tscn" id="5_realq"]
+[ext_resource type="PackedScene" uid="uid://bg238dkkbuae" path="res://scenes/data/back_buton.tscn" id="6_dsjbm"]
+[ext_resource type="Texture2D" uid="uid://b4mjun0mwc3lt" path="res://graphics/icons/magnifying-glass.svg" id="7_search"]
+[ext_resource type="FontFile" uid="uid://djqlkih7hivms" path="res://fonts/DMSans-Bold.ttf" id="8_search"]
 
-[sub_resource type="Resource" id="Resource_334i4"]
-script = ExtResource("3_raqke")
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_search"]
+bg_color = Color(1, 1, 1, 0.5254902)
+border_width_left = 10
+border_width_top = 10
+border_width_right = 10
+border_width_bottom = 10
+border_color = Color(1, 1, 1, 1)
+border_blend = true
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
 
-[sub_resource type="Resource" id="Resource_3nlwv"]
-script = ExtResource("3_raqke")
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_search"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4rpmn"]
-corner_radius_top_left = 100
-corner_radius_top_right = 100
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fqf8e"]
+bg_color = Color(0.10905232, 0.2707475, 0.5304315, 1)
+border_width_bottom = 333
+border_color = Color(0.120862864, 0.0926095, 0.34254873, 1)
+border_blend = true
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nv6u8"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mxjf0"]
+bg_color = Color(1, 1, 1, 0.5254902)
+border_width_left = 10
+border_width_top = 10
+border_width_right = 10
+border_width_bottom = 10
+border_color = Color(1, 1, 1, 1)
+border_blend = true
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="LabelSettings" id="LabelSettings_hidf3"]
+font = ExtResource("3_realq")
+font_size = 30
+font_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
+outline_size = 1
+outline_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hidf3"]
 content_margin_left = 5.0
 content_margin_right = 5.0
 bg_color = Color(0.46860003, 0.49093005, 0.66, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ntkf8"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dsjbm"]
 content_margin_left = 5.0
 content_margin_right = 5.0
 bg_color = Color(0.17000002, 0.25300014, 1, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dd8wy"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wodw0"]
 content_margin_left = 5.0
 content_margin_right = 5.0
 bg_color = Color(0.5504, 0.61748, 0.86, 1)
 
-[sub_resource type="ButtonGroup" id="ButtonGroup_kam1x"]
+[sub_resource type="ButtonGroup" id="ButtonGroup_mxjf0"]
 
-[node name="Freestyle" type="ColorRect" unique_id=430386518]
+[node name="Freestyle" type="Control" unique_id=554057354]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_8nlef")
+script = ExtResource("1_dwhrs")
+subject_scene = ExtResource("5_realq")
 
-[node name="Scroll" type="ScrollContainer" parent="." unique_id=1275255406]
+[node name="BG" type="Panel" parent="." unique_id=1077442740]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_fqf8e")
+
+[node name="BGDots" type="TextureRect" parent="." unique_id=1407614390]
+modulate = Color(0.5912317, 0.6272673, 0.6987933, 0.16078432)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("1_fgj2f")
+stretch_mode = 1
+
+[node name="User" parent="." unique_id=579549992 instance=ExtResource("2_liqd6")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -353.0
+offset_top = 19.0
+offset_right = 13.0
+offset_bottom = 56.0
+grow_horizontal = 0
+
+[node name="Banner" type="Panel" parent="." unique_id=1125675023]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.0
+anchor_right = 1.0
+anchor_top = 0.0
+anchor_bottom = 0.0
+offset_left = 70.0
+offset_top = 70.0
+offset_right = -16.0
+offset_bottom = 113.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_mxjf0")
+
+[node name="Label" type="Label" parent="Banner" unique_id=777090669]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -34.0
+offset_top = -12.0
+offset_right = 34.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0, 0, 0.05490196, 1)
+text = "Freestyle"
+label_settings = SubResource("LabelSettings_hidf3")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BackButon" parent="." unique_id=791702814 instance=ExtResource("6_dsjbm")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 16.0
+offset_top = 70.0
+offset_right = 59.0
+offset_bottom = 113.0
+
+[node name="Scroll" type="ScrollContainer" parent="." unique_id=1543430612]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.0
+anchor_right = 1.0
+anchor_top = 0.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 180.0
+offset_right = -16.0
+offset_bottom = -150.0
+
+[node name="SubjectsContainer" type="HFlowContainer" parent="Scroll" unique_id=763492029]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Search" type="Panel" parent="." unique_id=1414286190]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.0
+anchor_right = 1.0
+anchor_top = 0.0
+anchor_bottom = 0.0
+offset_left = 16.0
+offset_top = 124.0
+offset_right = -16.0
+offset_bottom = 167.0
+custom_minimum_size = Vector2(0, 43)
+theme_override_styles/panel = SubResource("StyleBoxFlat_search")
+
+[node name="Elements" type="HBoxContainer" parent="Search" unique_id=1414286191]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = 165.0
-offset_bottom = -217.0
+offset_top = 6.0
+offset_right = -20.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
-horizontal_scroll_mode = 0
-script = ExtResource("2_ilusb")
-speed = 2000.0
-wheel_scroll_damper = SubResource("Resource_334i4")
-dragging_scroll_damper = SubResource("Resource_3nlwv")
 
-[node name="SubjectsContainer" type="GridContainer" parent="Scroll" unique_id=884140232]
+[node name="SearchIcon" type="TextureRect" parent="Search/Elements" unique_id=1414286192]
+modulate = Color(0.19607843, 0.1882353, 0.23137255, 1)
 layout_mode = 2
-theme_override_constants/h_separation = 30
-theme_override_constants/v_separation = 40
-columns = 2
-script = ExtResource("4_334i4")
-subject_button = ExtResource("4_raqke")
+texture = ExtResource("7_search")
+expand_mode = 2
 
-[node name="Panel" type="Panel" parent="." unique_id=984055495]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -171.0
-offset_bottom = 177.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_styles/panel = SubResource("StyleBoxFlat_4rpmn")
-
-[node name="HBoxContainer" type="HBoxContainer" parent="Panel" unique_id=2041638253]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 105.0
-offset_right = -105.0
-offset_bottom = 177.0
-grow_horizontal = 2
-
-[node name="Label" type="Label" parent="Panel/HBoxContainer" unique_id=2090779122]
+[node name="SearchBar" type="LineEdit" parent="Search/Elements" unique_id=1414286193]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_fonts/font = ExtResource("6_3nlwv")
-theme_override_font_sizes/font_size = 61
-text = "Subject Title Snippet"
+theme_override_colors/font_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
+theme_override_colors/font_placeholder_color = Color(0.19431168, 0.18630001, 0.23, 0.6745098)
+theme_override_colors/caret_color = Color(0.297, 0.43010008, 0.66, 1)
+theme_override_colors/selection_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
+theme_override_fonts/font = ExtResource("8_search")
+theme_override_styles/normal = SubResource("StyleBoxEmpty_search")
+theme_override_styles/read_only = SubResource("StyleBoxEmpty_search")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_search")
+placeholder_text = "Search by Title"
+caret_blink = true
 
-[node name="HBoxContainer" type="HBoxContainer" parent="Panel/HBoxContainer" unique_id=1217828047]
-layout_mode = 2
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=2014312309]
 
-[node name="Label2" type="Label" parent="Panel/HBoxContainer/HBoxContainer" unique_id=1222797668]
-layout_mode = 2
-theme_override_fonts/font = ExtResource("6_3nlwv")
-theme_override_font_sizes/font_size = 61
-text = "Lv. "
+[node name="TextEdit" type="TextEdit" parent="AudioStreamPlayer" unique_id=1467315312]
+offset_right = 8.0
+offset_bottom = 8.0
 
-[node name="Label3" type="Label" parent="Panel/HBoxContainer/HBoxContainer" unique_id=682194227]
-layout_mode = 2
-theme_override_font_sizes/font_size = 61
-text = "2"
-
-[node name="Label" type="Label" parent="." unique_id=1496165288]
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1769754492]
 layout_mode = 1
-anchors_preset = 10
+anchors_preset = -1
+anchor_left = 0.0
 anchor_right = 1.0
-offset_bottom = 21.0
-grow_horizontal = 2
-theme_override_colors/font_color = Color(0, 0, 0, 1)
-theme_override_fonts/font = ExtResource("7_nv6u8")
-theme_override_font_sizes/font_size = 120
-text = "Freestyle"
-horizontal_alignment = 1
-vertical_alignment = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = -140.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.071, 0.06, 0.12, 1)
 
-[node name="Levels" type="HBoxContainer" parent="." unique_id=1394181730]
+[node name="Label" type="Label" parent="ColorRect" unique_id=35440449]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 505.0
-offset_top = 738.0
-offset_right = -53.0
-offset_bottom = 109.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_colors/font_color = Color(0.89555794, 0.891364, 0.9175543, 1)
+theme_override_fonts/font = ExtResource("3_realq")
+theme_override_font_sizes/font_size = 43
+text = "Subject Title"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="FirstButton" type="Button" parent="Levels" unique_id=362618584]
+[node name="Levels" type="HBoxContainer" parent="." unique_id=1929777200]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -52.0
+offset_right = -16.0
+offset_bottom = -16.0
+
+[node name="PracticeButton" type="Button" parent="Levels" unique_id=1220152790]
 layout_mode = 2
-theme_override_font_sizes/font_size = 69
-theme_override_styles/normal = SubResource("StyleBoxFlat_nv6u8")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_ntkf8")
-theme_override_styles/hover = SubResource("StyleBoxFlat_dd8wy")
-theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_ntkf8")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hidf3")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_dsjbm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wodw0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_dsjbm")
 toggle_mode = true
-button_group = SubResource("ButtonGroup_kam1x")
+button_group = SubResource("ButtonGroup_mxjf0")
+text = "Practice"
+
+[node name="FirstButton" type="Button" parent="Levels" unique_id=1220152767]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_hidf3")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_dsjbm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wodw0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_dsjbm")
+toggle_mode = true
+button_group = SubResource("ButtonGroup_mxjf0")
 text = "1st Test"
 
-[node name="SecondButton" type="Button" parent="Levels" unique_id=973973437]
+[node name="SecondButton" type="Button" parent="Levels" unique_id=876616937]
 layout_mode = 2
-theme_override_font_sizes/font_size = 69
-theme_override_styles/normal = SubResource("StyleBoxFlat_nv6u8")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_ntkf8")
-theme_override_styles/hover = SubResource("StyleBoxFlat_dd8wy")
-theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_ntkf8")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hidf3")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_dsjbm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wodw0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_dsjbm")
 toggle_mode = true
-button_group = SubResource("ButtonGroup_kam1x")
+button_group = SubResource("ButtonGroup_mxjf0")
 text = "2nd Test"
 
-[node name="ExamButton" type="Button" parent="Levels" unique_id=134172346]
+[node name="ExamButton" type="Button" parent="Levels" unique_id=119489396]
 layout_mode = 2
-theme_override_font_sizes/font_size = 69
-theme_override_styles/normal = SubResource("StyleBoxFlat_nv6u8")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_ntkf8")
-theme_override_styles/hover = SubResource("StyleBoxFlat_dd8wy")
-theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_ntkf8")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hidf3")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_dsjbm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wodw0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_dsjbm")
 toggle_mode = true
-button_group = SubResource("ButtonGroup_kam1x")
+button_group = SubResource("ButtonGroup_mxjf0")
 text = "Exam"
 
-[connection signal="subject_pressed" from="Scroll/SubjectsContainer" to="." method="_on_subjects_container_subject_pressed"]
+[connection signal="pressed" from="Levels/PracticeButton" to="." method="change_level" binds= [0]]
 [connection signal="pressed" from="Levels/FirstButton" to="." method="change_level" binds= [1]]
+[connection signal="text_changed" from="Search/Elements/SearchBar" to="." method="_on_search_bar_text_changed"]
 [connection signal="pressed" from="Levels/SecondButton" to="." method="change_level" binds= [2]]
 [connection signal="pressed" from="Levels/ExamButton" to="." method="change_level" binds= [4]]

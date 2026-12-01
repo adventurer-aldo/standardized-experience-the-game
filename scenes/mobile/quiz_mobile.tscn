@@ -1,70 +1,29 @@
-[gd_scene format=3 uid="uid://bntitmyapdmh4"]
+[gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://bvnuh150gond2" path="res://scenes/quiz/quiz.gd" id="1_et1h7"]
-[ext_resource type="Script" uid="uid://bgqglerkcylxx" path="res://addons/SmoothScroll/smooth_scroll_container.gd" id="1_gdtux"]
-[ext_resource type="Script" uid="uid://b7h0k2h2qwlqv" path="res://addons/SmoothScroll/scroll_damper/expo_scroll_damper.gd" id="2_3st0x"]
-[ext_resource type="AudioStream" uid="uid://c0yh8hvnf3fpg" path="res://audio/tracks/destruction_rush.ogg" id="3_vi22l"]
-[ext_resource type="AudioStream" uid="uid://d0cxjsck8mc2b" path="res://audio/tracks/destruction_ambush_intro.ogg" id="4_mduty"]
-[ext_resource type="PackedScene" uid="uid://c8kobarp0ebmi" path="res://scenes/mobile/quiz/attempt_mobile.tscn" id="5_et1h7"]
-[ext_resource type="AudioStream" uid="uid://d1ntlbaowj5d6" path="res://audio/tracks/destruction_ambush.ogg" id="5_n744k"]
-[ext_resource type="FontFile" uid="uid://bunjfygn0oso1" path="res://fonts/times.ttf" id="8_51rr8"]
-[ext_resource type="Texture2D" uid="uid://cd1majdr26ims" path="res://graphics/arrowloopoverlay.png" id="9_1oah2"]
-[ext_resource type="Texture2D" uid="uid://xw8b0rwj8nqc" path="res://graphics/emb.png" id="9_dfw7k"]
-[ext_resource type="FontFile" uid="uid://nwkjg5r0mxxa" path="res://fonts/timesbd.ttf" id="10_fx270"]
-[ext_resource type="PackedScene" uid="uid://bcekw6rjg6bgo" path="res://scenes/quiz/rush_animation.tscn" id="11_pyqke"]
-[ext_resource type="Texture2D" uid="uid://dnrrbnqukhnpe" path="res://graphics/bloodsplatter_0.png" id="12_51rr8"]
-[ext_resource type="Script" uid="uid://dduoy3rp7ncnv" path="res://scenes/quiz/time_bar.gd" id="12_aylnu"]
-[ext_resource type="FontFile" uid="uid://fwboxxvvu160" path="res://fonts/Allison-Regular.ttf" id="12_nsxqs"]
-[ext_resource type="Texture2D" uid="uid://dg3v0i56quamo" path="res://graphics/bloodsplatter_1.png" id="13_dfw7k"]
-[ext_resource type="FontFile" uid="uid://rc72ny274tp4" path="res://fonts/ContinuumBold.ttf" id="13_nsxqs"]
-[ext_resource type="Texture2D" uid="uid://d0vhvaeo5rl5j" path="res://graphics/icons/clock-twelve.svg" id="14_8ev1x"]
-[ext_resource type="Texture2D" uid="uid://dptun32pehbr5" path="res://graphics/bloodsplatter_2.png" id="14_fx270"]
-[ext_resource type="Texture2D" uid="uid://ccx1mfiqq0kxj" path="res://graphics/icons/clock-three.svg" id="15_4rdlf"]
-[ext_resource type="Texture2D" uid="uid://sybib6eqfgl4" path="res://graphics/icons/clock-six.svg" id="16_eawuf"]
-[ext_resource type="Texture2D" uid="uid://bua30q2cw3ron" path="res://graphics/icons/clock-nine.svg" id="17_rflyi"]
+[ext_resource type="Script" uid="uid://bvnuh150gond2" path="res://scenes/quiz/quiz.gd" id="1_1ip8j"]
+[ext_resource type="PackedScene" uid="uid://do5cgc300pwx1" path="res://scenes/quiz/open_attempt.tscn" id="2_3uwr7"]
+[ext_resource type="Texture2D" uid="uid://cd1majdr26ims" path="res://graphics/arrowloopoverlay.png" id="8_uhkvd"]
+[ext_resource type="Script" uid="uid://bgqglerkcylxx" path="res://addons/SmoothScroll/smooth_scroll_container.gd" id="9_3wj08"]
+[ext_resource type="FontFile" uid="uid://bunjfygn0oso1" path="res://fonts/times.ttf" id="9_jej5b"]
+[ext_resource type="Texture2D" uid="uid://dnrrbnqukhnpe" path="res://graphics/bloodsplatter_0.png" id="10_ahw1d"]
+[ext_resource type="Script" uid="uid://b7h0k2h2qwlqv" path="res://addons/SmoothScroll/scroll_damper/expo_scroll_damper.gd" id="10_p3q4f"]
+[ext_resource type="FontFile" uid="uid://nwkjg5r0mxxa" path="res://fonts/timesbd.ttf" id="10_wd8gu"]
+[ext_resource type="Texture2D" uid="uid://dg3v0i56quamo" path="res://graphics/bloodsplatter_1.png" id="11_uhkvd"]
+[ext_resource type="PackedScene" uid="uid://cex5aribr0jrw" path="res://scenes/quiz/time_bar.tscn" id="12_wytnh"]
+[ext_resource type="Texture2D" uid="uid://dptun32pehbr5" path="res://graphics/bloodsplatter_2.png" id="12_xjybf"]
+[ext_resource type="FontFile" uid="uid://fwboxxvvu160" path="res://fonts/Allison-Regular.ttf" id="13_wytnh"]
+[ext_resource type="PackedScene" uid="uid://bcekw6rjg6bgo" path="res://scenes/quiz/rush_animation.tscn" id="14_wytnh"]
+[ext_resource type="Texture2D" uid="uid://xw8b0rwj8nqc" path="res://graphics/emb.png" id="14_xjybf"]
+[ext_resource type="Texture2D" uid="uid://uhklhtbp8h03" path="res://Pasted image.png" id="18_pr3ji"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wd8gu"]
-bg_color = Color(0.099396236, 0.012119636, 0.27537695, 1)
+bg_color = Color(0.042929873, 0.104791515, 0.102218635, 1)
+border_width_left = 160
 border_width_top = 250
+border_width_right = 175
 border_width_bottom = 922
-border_color = Color(0.44080004, 0.49931994, 0.76, 1)
+border_color = Color(0.24781108, 0.59272903, 0.44483164, 1)
 border_blend = true
-
-[sub_resource type="Animation" id="Animation_jej5b"]
-length = 0.001
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector2(-348.12335, 146.00021)]
-}
-
-[sub_resource type="Animation" id="Animation_xjybf"]
-resource_name = "loop"
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 1),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector2(-348.12335, 146.00021), Vector2(-878, -1135.9998)]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_aylnu"]
-_data = {
-&"RESET": SubResource("Animation_jej5b"),
-&"loop": SubResource("Animation_xjybf")
-}
 
 [sub_resource type="Animation" id="Animation_wytnh"]
 length = 0.001
@@ -97,158 +56,85 @@ tracks/0/keys = {
 "values": [Color(0.58, 0, 0, 0.27058825), Color(0.58, 0, 0, 0.6745098), Color(0.58, 0, 0, 0.27058825)]
 }
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_vfwaa"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_3wj08"]
 _data = {
 &"RESET": SubResource("Animation_wytnh"),
 &"warn": SubResource("Animation_pr3ji")
 }
 
-[sub_resource type="Resource" id="Resource_kn2eb"]
-script = ExtResource("2_3st0x")
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_0kcie"]
+blend_mode = 3
 
-[sub_resource type="Resource" id="Resource_et1h7"]
-script = ExtResource("2_3st0x")
+[sub_resource type="Animation" id="Animation_jej5b"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(-348.12335, 146.00021)]
+}
 
-[sub_resource type="LabelSettings" id="LabelSettings_vfwaa"]
-font = ExtResource("8_51rr8")
-font_size = 72
+[sub_resource type="Animation" id="Animation_xjybf"]
+resource_name = "loop"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(-348.12335, 146.00021), Vector2(-878, -1135.9998)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_wytnh"]
+_data = {
+&"RESET": SubResource("Animation_jej5b"),
+&"loop": SubResource("Animation_xjybf")
+}
+
+[sub_resource type="Resource" id="Resource_y507y"]
+script = ExtResource("10_p3q4f")
+
+[sub_resource type="Resource" id="Resource_cr5du"]
+script = ExtResource("10_p3q4f")
+
+[sub_resource type="LabelSettings" id="LabelSettings_xjybf"]
+font = ExtResource("9_jej5b")
+font_size = 18
 font_color = Color(0, 0, 0, 1)
 
-[sub_resource type="LabelSettings" id="LabelSettings_aylnu"]
-font = ExtResource("10_fx270")
-font_size = 72
+[sub_resource type="LabelSettings" id="LabelSettings_wytnh"]
+font = ExtResource("10_wd8gu")
+font_size = 24
 font_color = Color(0, 0, 0, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nsxqs"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_l2jlm"]
 bg_color = Color(0, 0, 0, 1)
-corner_radius_top_left = 30
-corner_radius_top_right = 30
-corner_radius_bottom_right = 30
-corner_radius_bottom_left = 30
 
 [sub_resource type="InputEventKey" id="InputEventKey_6oeex"]
 device = -1
 ctrl_pressed = true
 keycode = 83
 
-[sub_resource type="Shortcut" id="Shortcut_8ev1x"]
+[sub_resource type="Shortcut" id="Shortcut_cvutw"]
 events = [SubResource("InputEventKey_6oeex")]
 
-[sub_resource type="LabelSettings" id="LabelSettings_t2jb4"]
-font = ExtResource("13_nsxqs")
-font_size = 48
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wytnh"]
+bg_color = Color(0, 0, 0, 1)
 
-[sub_resource type="Animation" id="Animation_je6lq"]
-length = 0.001
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("HBoxC/ClockIcon:texture")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 1,
-"values": [ExtResource("14_8ev1x")]
-}
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pr3ji"]
+bg_color = Color(0.8219107, 1.8770993e-06, 5.7756904e-07, 1)
 
-[sub_resource type="Animation" id="Animation_k4x82"]
-resource_name = "ticktock"
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("HBoxC/ClockIcon:texture")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.25, 0.5, 0.75),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 1,
-"values": [ExtResource("14_8ev1x"), ExtResource("15_4rdlf"), ExtResource("16_eawuf"), ExtResource("17_rflyi")]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_dgf2f"]
-_data = {
-&"RESET": SubResource("Animation_je6lq"),
-&"ticktock": SubResource("Animation_k4x82")
-}
-
-[sub_resource type="Animation" id="Animation_pff0n"]
-length = 0.001
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector2(0, -84)]
-}
-
-[sub_resource type="Animation" id="Animation_exjud"]
-resource_name = "display"
-length = 0.2
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.2),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector2(0, -84), Vector2(0, 0)]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_2ulad"]
-_data = {
-&"RESET": SubResource("Animation_pff0n"),
-&"display": SubResource("Animation_exjud")
-}
-
-[sub_resource type="Animation" id="Animation_2ulad"]
-length = 0.001
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("HBoxC/TimeLabel:theme_override_colors/font_color")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Color(1, 1, 1, 1)]
-}
-
-[sub_resource type="Animation" id="Animation_dgf2f"]
-resource_name = "warn_text"
-length = 0.6
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("HBoxC/TimeLabel:theme_override_colors/font_color")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.3, 0.6),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Color(1, 1, 1, 1), Color(1, 0, 0, 1), Color(1, 1, 1, 1)]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_e6ip0"]
-_data = {
-&"RESET": SubResource("Animation_2ulad"),
-&"warn_text": SubResource("Animation_dgf2f")
-}
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4rdlf"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wa5n2"]
 bg_color = Color(0, 0, 0.14901961, 0.5764706)
 border_width_bottom = 31
 border_color = Color(0.3254902, 0.10980392, 0.7411765, 0.6745098)
@@ -258,30 +144,30 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eawuf"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_f44r3"]
 bg_color = Color(0.8117647, 0.8901961, 0.9137255, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rflyi"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4rpmn"]
 bg_color = Color(0.53359985, 0.36540002, 0.87, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_t2jb4"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4rpmn"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ggxm0"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3wj08"]
 bg_color = Color(0.8009799, 0.5742, 0.87, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ar1mr"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wa5n2"]
 
 [sub_resource type="Animation" id="Animation_p3q4f"]
 length = 0.001
@@ -330,7 +216,7 @@ tracks/0/keys = {
 "values": [Vector2(336, 14), Vector2(336, -59)]
 }
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_bgwt4"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cvm3b"]
 _data = {
 &"RESET": SubResource("Animation_p3q4f"),
 &"display": SubResource("Animation_y507y"),
@@ -446,7 +332,7 @@ tracks/1/keys = {
 "values": [-60.0]
 }
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_xjxd0"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_emm6g"]
 _data = {
 &"RESET": SubResource("Animation_qqaln"),
 &"calm": SubResource("Animation_cvnck"),
@@ -469,27 +355,124 @@ tracks/0/keys = {
 "values": [Color(0.32585025, 0.003656818, 0.14153948, 1), Color(0.63, 0, 0.09449976, 1), Color(0.32585025, 0.003656818, 0.14153948, 1)]
 }
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_v7y17"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cggyg"]
 _data = {
 &"rush": SubResource("Animation_emm6g")
 }
 
-[node name="QuizMobile" type="Panel" unique_id=1303035249]
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_f44r3"]
+blend_mode = 2
+
+[sub_resource type="Animation" id="Animation_cvm3b"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:size")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1315, 836)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(-40, -67)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_k44wc"]
+resource_name = "scare"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:size")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.98),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(1315, 836), Vector2(1803, 1012)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.98),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(-40, -67), Vector2(-284, -155)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.91),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_r7au8"]
+_data = {
+&"RESET": SubResource("Animation_cvm3b"),
+&"scare": SubResource("Animation_k44wc")
+}
+
+[node name="Quiz" type="Panel" unique_id=462008531]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_wd8gu")
-script = ExtResource("1_et1h7")
-open_attempt = ExtResource("5_et1h7")
-rush_ost = ExtResource("3_vi22l")
-ambush_opening_ost = ExtResource("4_mduty")
-ambush_ending_ost = ExtResource("5_n744k")
+script = ExtResource("1_1ip8j")
+open_attempt = ExtResource("2_3uwr7")
 
-[node name="RushArrowLoop" type="TextureRect" parent="." unique_id=449945666]
+[node name="RushLight" type="ColorRect" parent="." unique_id=1503456806]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.58, 0, 0, 0)
+
+[node name="Anim" type="AnimationPlayer" parent="RushLight" unique_id=1290552366]
+libraries/ = SubResource("AnimationLibrary_3wj08")
+
+[node name="RushArrowLoop" type="TextureRect" parent="." unique_id=1489089515]
 visible = false
-modulate = Color(0.101960786, 0.3764706, 0.7921569, 1)
+modulate = Color(0.9999934, 0.18238875, 0.4556558, 0.40784314)
+material = SubResource("CanvasItemMaterial_0kcie")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -501,226 +484,181 @@ offset_bottom = 2205.406
 grow_horizontal = 2
 grow_vertical = 2
 rotation = -0.3926991
-texture = ExtResource("9_1oah2")
+texture = ExtResource("8_uhkvd")
 stretch_mode = 1
 
-[node name="RushArrowAnim" type="AnimationPlayer" parent="RushArrowLoop" unique_id=984932294]
-libraries/ = SubResource("AnimationLibrary_aylnu")
+[node name="RushArrowAnim" type="AnimationPlayer" parent="RushArrowLoop" unique_id=168907054]
+libraries/ = SubResource("AnimationLibrary_wytnh")
 
-[node name="RushLight" type="ColorRect" parent="." unique_id=867398430]
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1699848435]
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = -1
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.58, 0, 0, 0)
-
-[node name="Anim" type="AnimationPlayer" parent="RushLight" unique_id=1680619519]
-libraries/ = SubResource("AnimationLibrary_vfwaa")
-
-[node name="ColorRect" type="ColorRect" parent="." unique_id=1390883258]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 9.0
-offset_right = -9.0
+offset_left = 135.0
+offset_right = -131.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Timer" type="Timer" parent="." unique_id=200579726]
-wait_time = 300.0
-one_shot = true
-
-[node name="MightTimer" type="Timer" parent="." unique_id=817164136]
-wait_time = 0.06
-one_shot = true
-
-[node name="ScrollC" type="ScrollContainer" parent="." unique_id=748507694]
+[node name="ScrollC" type="ScrollContainer" parent="." unique_id=839189571]
 clip_contents = false
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 1.0
 anchor_bottom = 0.99700004
-offset_left = 32.0
+offset_left = 184.0
 offset_top = 2.0
-offset_right = -27.0
+offset_right = -179.0
 offset_bottom = 0.15997314
 follow_focus = true
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 3
-script = ExtResource("1_gdtux")
-wheel_scroll_damper = SubResource("Resource_kn2eb")
-dragging_scroll_damper = SubResource("Resource_et1h7")
+script = ExtResource("9_3wj08")
+wheel_scroll_damper = SubResource("Resource_y507y")
+dragging_scroll_damper = SubResource("Resource_cr5du")
 
-[node name="Elements" type="VBoxContainer" parent="ScrollC" unique_id=1683464395]
+[node name="Elements" type="VBoxContainer" parent="ScrollC" unique_id=408002572]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="Header" type="VBoxContainer" parent="ScrollC/Elements" unique_id=1350318929]
+[node name="Header" type="VBoxContainer" parent="ScrollC/Elements" unique_id=104677666]
 layout_mode = 2
 
-[node name="Year" type="Label" parent="ScrollC/Elements/Header" unique_id=1437760563]
+[node name="Year" type="Label" parent="ScrollC/Elements/Header" unique_id=2022285823]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 mouse_filter = 1
 text = "2026"
-label_settings = SubResource("LabelSettings_vfwaa")
+label_settings = SubResource("LabelSettings_xjybf")
 horizontal_alignment = 1
 vertical_alignment = 2
 
-[node name="Emblem" type="TextureRect" parent="ScrollC/Elements/Header" unique_id=795666841]
+[node name="Emblem" type="TextureRect" parent="ScrollC/Elements/Header" unique_id=318222648]
 modulate = Color(0, 0, 0, 1)
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-texture = ExtResource("9_dfw7k")
+texture = ExtResource("14_xjybf")
 expand_mode = 5
 
-[node name="SchoolName" type="Label" parent="ScrollC/Elements/Header" unique_id=104548817]
+[node name="SchoolName" type="Label" parent="ScrollC/Elements/Header" unique_id=2026050588]
 layout_mode = 2
 mouse_filter = 1
 text = "Standardized School"
-label_settings = SubResource("LabelSettings_vfwaa")
+label_settings = SubResource("LabelSettings_xjybf")
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Level" type="Label" parent="ScrollC/Elements/Header" unique_id=2115606012]
+[node name="Level" type="Label" parent="ScrollC/Elements/Header" unique_id=1088950147]
 layout_mode = 2
 mouse_filter = 1
 text = "Practice Test"
-label_settings = SubResource("LabelSettings_vfwaa")
+label_settings = SubResource("LabelSettings_xjybf")
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SubjectTitle" type="Label" parent="ScrollC/Elements/Header" unique_id=1020992461]
+[node name="SubjectTitle" type="Label" parent="ScrollC/Elements/Header" unique_id=28751166]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 mouse_filter = 1
 text = "Subject Full Name Goes Here"
-label_settings = SubResource("LabelSettings_aylnu")
+label_settings = SubResource("LabelSettings_wytnh")
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Date" type="HBoxContainer" parent="ScrollC/Elements/Header" unique_id=1843302367]
+[node name="Date" type="HBoxContainer" parent="ScrollC/Elements/Header" unique_id=1415449390]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 
-[node name="Label" type="Label" parent="ScrollC/Elements/Header/Date" unique_id=1779587318]
+[node name="Label" type="Label" parent="ScrollC/Elements/Header/Date" unique_id=1702328295]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
 mouse_filter = 1
 text = "Examination Time:"
-label_settings = SubResource("LabelSettings_vfwaa")
+label_settings = SubResource("LabelSettings_xjybf")
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Space" type="Control" parent="ScrollC/Elements/Header/Date" unique_id=572661176]
+[node name="Space" type="Control" parent="ScrollC/Elements/Header/Date" unique_id=2121277978]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 mouse_filter = 1
 
-[node name="Duration" type="Label" parent="ScrollC/Elements/Header/Date" unique_id=88880582]
+[node name="Duration" type="Label" parent="ScrollC/Elements/Header/Date" unique_id=1696246519]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
 mouse_filter = 1
 text = "14:25 — 15:15"
-label_settings = SubResource("LabelSettings_vfwaa")
+label_settings = SubResource("LabelSettings_xjybf")
 vertical_alignment = 1
 
-[node name="Bar" type="ColorRect" parent="ScrollC/Elements/Header" unique_id=1064336115]
+[node name="Bar" type="ColorRect" parent="ScrollC/Elements/Header" unique_id=289950264]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 mouse_filter = 1
 color = Color(0, 0, 0, 1)
 
-[node name="Attempts" type="VBoxContainer" parent="ScrollC/Elements" unique_id=2088059198]
+[node name="Attempts" type="VBoxContainer" parent="ScrollC/Elements" unique_id=2124893966]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="Footer" type="VBoxContainer" parent="ScrollC/Elements" unique_id=695371509]
+[node name="Footer" type="VBoxContainer" parent="ScrollC/Elements" unique_id=998191951]
 layout_mode = 2
 
-[node name="Grade" type="Label" parent="." unique_id=1712722018]
-layout_mode = 0
-offset_left = 13.0
-offset_top = 94.0
-offset_right = 200.0
-offset_bottom = 201.0
+[node name="Praise" type="Label" parent="ScrollC/Elements/Footer" unique_id=113297883]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.86, 0, 0, 1)
-theme_override_colors/font_outline_color = Color(0.86, 0, 0, 1)
-theme_override_constants/outline_size = 3
-theme_override_fonts/font = ExtResource("12_nsxqs")
-theme_override_font_sizes/font_size = 84
-
-[node name="Submit" type="Button" parent="." unique_id=1150342441]
-layout_mode = 0
-offset_left = 1047.3689
-offset_top = 13.0
-offset_right = 1224.0
-offset_bottom = 174.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 58
-theme_override_styles/normal = SubResource("StyleBoxFlat_nsxqs")
-shortcut = SubResource("Shortcut_8ev1x")
-text = "Solve"
-
-[node name="BGM" type="AudioStreamPlayer" parent="." unique_id=1009301626]
-
-[node name="MightBGM" type="AudioStreamPlayer" parent="." unique_id=1859882128]
-volume_db = -60.0
-
-[node name="TimeBar" type="ColorRect" parent="." unique_id=1655604307]
-custom_minimum_size = Vector2(0, 84)
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = -84.0
-grow_horizontal = 2
-color = Color(0, 0, 0, 1)
-script = ExtResource("12_aylnu")
-
-[node name="HBoxC" type="HBoxContainer" parent="TimeBar" unique_id=1724004769]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.99500006
-anchor_right = 0.99500006
-offset_left = -143.6001
-offset_top = 3.0
-offset_right = -0.60009766
-offset_bottom = 83.0
-alignment = 1
-
-[node name="TimeLabel" type="Label" parent="TimeBar/HBoxC" unique_id=952943647]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-text = "1s"
-label_settings = SubResource("LabelSettings_t2jb4")
-horizontal_alignment = 2
+text = "Good job!"
+label_settings = SubResource("LabelSettings_xjybf")
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ClockIcon" type="TextureRect" parent="TimeBar/HBoxC" unique_id=1535235890]
-layout_mode = 2
-texture = ExtResource("14_8ev1x")
-expand_mode = 2
+[node name="Submit" type="Button" parent="." unique_id=1345693557]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 221.0
+offset_right = 122.0
+offset_bottom = 324.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 29
+theme_override_styles/normal = SubResource("StyleBoxFlat_l2jlm")
+shortcut = SubResource("Shortcut_cvutw")
+text = "Solve"
 
-[node name="TickingAnim" type="AnimationPlayer" parent="TimeBar" unique_id=190592778]
-libraries/ = SubResource("AnimationLibrary_dgf2f")
+[node name="BGM" type="AudioStreamPlayer" parent="." unique_id=1027339420]
 
-[node name="DisplayAnim" type="AnimationPlayer" parent="TimeBar" unique_id=1853290184]
-libraries/ = SubResource("AnimationLibrary_2ulad")
+[node name="MightBGM" type="AudioStreamPlayer" parent="." unique_id=120394924]
+volume_db = -60.0
 
-[node name="WarnAnim" type="AnimationPlayer" parent="TimeBar" unique_id=1893248132]
-libraries/ = SubResource("AnimationLibrary_e6ip0")
+[node name="MightBar" type="ProgressBar" parent="." unique_id=503067667]
+visible = false
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -50.138428
+offset_top = 13.0
+offset_right = 610.35767
+offset_bottom = -688.1384
+grow_horizontal = 0
+grow_vertical = 2
+rotation = 1.5707964
+theme_override_styles/background = SubResource("StyleBoxFlat_wytnh")
+theme_override_styles/fill = SubResource("StyleBoxFlat_pr3ji")
+max_value = 20.0
+value = 10.0
+show_percentage = false
 
-[node name="ProficiencyPanel" type="Panel" parent="." unique_id=1399072511]
+[node name="TimeBar" parent="." unique_id=1655604307 instance=ExtResource("12_wytnh")]
+layout_mode = 1
+
+[node name="ProficiencyPanel" type="Panel" parent="." unique_id=1398729419]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -729,10 +667,10 @@ offset_top = -59.0
 offset_right = -334.0
 offset_bottom = -7.0
 grow_horizontal = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_4rdlf")
+theme_override_styles/panel = SubResource("StyleBoxFlat_wa5n2")
 metadata/_edit_group_ = true
 
-[node name="ProficiencyV" type="VBoxContainer" parent="ProficiencyPanel" unique_id=2101714683]
+[node name="ProficiencyV" type="VBoxContainer" parent="ProficiencyPanel" unique_id=98114583]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -746,22 +684,22 @@ offset_bottom = 20.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Label" type="Label" parent="ProficiencyPanel/ProficiencyV" unique_id=1638581894]
+[node name="Label" type="Label" parent="ProficiencyPanel/ProficiencyV" unique_id=1974430789]
 layout_mode = 2
 text = "Proficiency"
 horizontal_alignment = 1
 
-[node name="XP" type="ProgressBar" parent="ProficiencyPanel/ProficiencyV" unique_id=280247995]
+[node name="XP" type="ProgressBar" parent="ProficiencyPanel/ProficiencyV" unique_id=1525125547]
 custom_minimum_size = Vector2(20, 15)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.95, 0.95, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-theme_override_styles/background = SubResource("StyleBoxFlat_eawuf")
-theme_override_styles/fill = SubResource("StyleBoxFlat_rflyi")
+theme_override_styles/background = SubResource("StyleBoxFlat_f44r3")
+theme_override_styles/fill = SubResource("StyleBoxFlat_4rpmn")
 show_percentage = false
 
-[node name="New" type="ProgressBar" parent="ProficiencyPanel/ProficiencyV/XP" unique_id=1016905914]
+[node name="New" type="ProgressBar" parent="ProficiencyPanel/ProficiencyV/XP" unique_id=1359862787]
 custom_minimum_size = Vector2(20, 15)
 layout_mode = 1
 anchors_preset = 15
@@ -772,12 +710,12 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.95, 0.95, 0.95, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-theme_override_styles/background = SubResource("StyleBoxEmpty_t2jb4")
-theme_override_styles/fill = SubResource("StyleBoxFlat_ggxm0")
+theme_override_styles/background = SubResource("StyleBoxEmpty_4rpmn")
+theme_override_styles/fill = SubResource("StyleBoxFlat_3wj08")
 value = 60.0
 show_percentage = false
 
-[node name="Base" type="ProgressBar" parent="ProficiencyPanel/ProficiencyV/XP" unique_id=381613519]
+[node name="Base" type="ProgressBar" parent="ProficiencyPanel/ProficiencyV/XP" unique_id=221774276]
 custom_minimum_size = Vector2(20, 15)
 layout_mode = 1
 anchors_preset = 15
@@ -788,43 +726,64 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.95, 0.95, 0.95, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-theme_override_styles/background = SubResource("StyleBoxEmpty_ar1mr")
-theme_override_styles/fill = SubResource("StyleBoxFlat_rflyi")
+theme_override_styles/background = SubResource("StyleBoxEmpty_wa5n2")
+theme_override_styles/fill = SubResource("StyleBoxFlat_4rpmn")
 value = 50.0
 show_percentage = false
 
-[node name="ProficiencyAnimation" type="AnimationPlayer" parent="." unique_id=2012411058]
+[node name="ProficiencyAnimation" type="AnimationPlayer" parent="." unique_id=612336158]
 root_node = NodePath("../Timer")
-libraries/ = SubResource("AnimationLibrary_bgwt4")
+libraries/ = SubResource("AnimationLibrary_cvm3b")
 
-[node name="EndBreak" type="Button" parent="." unique_id=508167272]
+[node name="Timer" type="Timer" parent="." unique_id=1426380253]
+wait_time = 300.0
+one_shot = true
+
+[node name="MightTimer" type="Timer" parent="." unique_id=1663592926]
+wait_time = 0.06
+one_shot = true
+
+[node name="Grade" type="Label" parent="." unique_id=659474484]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -159.0
+offset_top = 3.0
+offset_right = -24.0
+offset_bottom = 128.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.86, 0, 0, 1)
+theme_override_colors/font_outline_color = Color(0.86, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("13_wytnh")
+theme_override_font_sizes/font_size = 84
+
+[node name="EndBreak" type="Button" parent="." unique_id=298503426]
 visible = false
 layout_mode = 0
-offset_left = 1036.0
-offset_top = 196.0
-offset_right = 1226.0
-offset_bottom = 312.0
+offset_left = 65.0
+offset_top = 352.0
+offset_right = 154.0
+offset_bottom = 395.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 48
-theme_override_styles/normal = SubResource("StyleBoxFlat_nsxqs")
 text = "End Break"
 
-[node name="BreakTimer" type="Timer" parent="." unique_id=1443534453]
+[node name="BreakTimer" type="Timer" parent="." unique_id=597885584]
 wait_time = 30.0
 one_shot = true
 
-[node name="MightTransition" type="AnimationPlayer" parent="." unique_id=1975598447]
-libraries/ = SubResource("AnimationLibrary_xjxd0")
+[node name="MightTransition" type="AnimationPlayer" parent="." unique_id=984353511]
+libraries/ = SubResource("AnimationLibrary_emm6g")
 
-[node name="RushLoop" type="AnimationPlayer" parent="." unique_id=879067092]
-libraries/ = SubResource("AnimationLibrary_v7y17")
+[node name="RushLoop" type="AnimationPlayer" parent="." unique_id=581162262]
+libraries/ = SubResource("AnimationLibrary_cggyg")
 
-[node name="RushAnimation" parent="." unique_id=1614869028 instance=ExtResource("11_pyqke")]
+[node name="RushAnimation" parent="." unique_id=1614869028 instance=ExtResource("14_wytnh")]
 layout_mode = 1
 metadata/_edit_lock_ = true
 
-[node name="Blood" type="Control" parent="." unique_id=953959094]
-visible = false
+[node name="Blood" type="Control" parent="." unique_id=665999923]
 modulate = Color(0, 0.31666684, 1, 0.43529412)
 layout_mode = 1
 anchors_preset = 15
@@ -837,36 +796,100 @@ offset_bottom = -750.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+metadata/_edit_lock_ = true
+metadata/_edit_group_ = true
 
-[node name="Bloodsplatter0" type="TextureRect" parent="Blood" unique_id=180787201]
+[node name="Bloodsplatter0" type="TextureRect" parent="Blood" unique_id=360450878]
 layout_mode = 0
 offset_left = 875.0
 offset_top = -100.0
 offset_right = 1899.0
 offset_bottom = 924.0
 mouse_filter = 2
-texture = ExtResource("12_51rr8")
+texture = ExtResource("10_ahw1d")
 
-[node name="Bloodsplatter1" type="TextureRect" parent="Blood" unique_id=171099353]
+[node name="Bloodsplatter1" type="TextureRect" parent="Blood" unique_id=1888060742]
 layout_mode = 0
 offset_right = 1024.0
 offset_bottom = 1024.0
 mouse_filter = 2
-texture = ExtResource("13_dfw7k")
+texture = ExtResource("11_uhkvd")
 
-[node name="Bloodsplatter2" type="TextureRect" parent="Blood" unique_id=912504629]
+[node name="Bloodsplatter2" type="TextureRect" parent="Blood" unique_id=1434310470]
 layout_mode = 0
 offset_left = 277.0
 offset_top = -192.0
 offset_right = 1301.0
 offset_bottom = 832.0
 mouse_filter = 2
-texture = ExtResource("14_fx270")
+texture = ExtResource("12_xjybf")
 
+[node name="Blood2" type="Control" parent="." unique_id=1240110591]
+visible = false
+modulate = Color(1, 0, 0.016666412, 0.43529412)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -482.0
+offset_top = -70.0
+offset_right = -1722.0
+offset_bottom = -750.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/_edit_lock_ = true
+metadata/_edit_group_ = true
+
+[node name="Bloodsplatter0" type="TextureRect" parent="Blood2" unique_id=1960154036]
+layout_mode = 0
+offset_left = 420.99997
+offset_top = 44.0
+offset_right = 1445.0
+offset_bottom = 1068.0
+rotation = -0.36341214
+mouse_filter = 2
+texture = ExtResource("10_ahw1d")
+
+[node name="Bloodsplatter1" type="TextureRect" parent="Blood2" unique_id=650973291]
+layout_mode = 0
+offset_left = 323.0
+offset_top = 76.0
+offset_right = 1347.0
+offset_bottom = 1100.0
+mouse_filter = 2
+texture = ExtResource("11_uhkvd")
+
+[node name="Bloodsplatter2" type="TextureRect" parent="Blood2" unique_id=1419945511]
+layout_mode = 0
+offset_left = 277.0
+offset_top = -192.0
+offset_right = 1301.0
+offset_bottom = 832.0
+mouse_filter = 2
+texture = ExtResource("12_xjybf")
+
+[node name="SkullRush" type="TextureRect" parent="." unique_id=1744507130]
+visible = false
+material = SubResource("CanvasItemMaterial_f44r3")
+layout_mode = 0
+offset_left = -40.0
+offset_top = -67.0
+offset_right = 1275.0
+offset_bottom = 769.0
+mouse_filter = 2
+texture = ExtResource("18_pr3ji")
+metadata/_edit_lock_ = true
+metadata/_edit_group_ = true
+
+[node name="AnimScare" type="AnimationPlayer" parent="SkullRush" unique_id=1583115042]
+libraries/ = SubResource("AnimationLibrary_r7au8")
+
+[connection signal="animation_finished" from="RushLight/Anim" to="." method="_on_anim_animation_finished"]
+[connection signal="animation_finished" from="RushArrowLoop/RushArrowAnim" to="." method="_on_rush_arrow_anim_animation_finished"]
+[connection signal="pressed" from="Submit" to="." method="_on_button_pressed"]
 [connection signal="timeout" from="Timer" to="." method="_on_timer_timeout"]
 [connection signal="timeout" from="MightTimer" to="." method="_on_might_timer_timeout"]
-[connection signal="pressed" from="Submit" to="." method="_on_button_pressed"]
-[connection signal="animation_finished" from="TimeBar/TickingAnim" to="TimeBar" method="_on_ticking_anim_animation_finished"]
-[connection signal="animation_finished" from="TimeBar/WarnAnim" to="TimeBar" method="_on_warn_anim_animation_finished"]
 [connection signal="pressed" from="EndBreak" to="." method="_on_end_break_pressed"]
 [connection signal="timeout" from="BreakTimer" to="." method="stop_break"]
+[connection signal="animation_finished" from="RushLoop" to="." method="_on_rush_loop_animation_finished"]

@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/dev/writer/writer_field.gd" id="1_writer"]
+
+[node name="WriterField" type="Control"]
+custom_minimum_size = Vector2(760, 120)
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_writer")
+
+[node name="Input" type="LineEdit" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+context_menu_enabled = false
+caret_blink = true
+
+[node name="Ink" type="Control" parent="."]
+clip_contents = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Pen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Scratch" type="AudioStreamPlayer" parent="."]

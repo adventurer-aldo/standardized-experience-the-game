@@ -9,6 +9,21 @@ var id:= 0
 
 func _ready() -> void:
 	set_id(id)
+	$Buttons/Parent.toggle_mode = true
+
+## Pressed while this question is a parent of the one being created/edited.
+func set_is_parent(on: bool) -> void:
+	$Buttons/Parent.set_pressed_no_signal(on)
+	$Buttons/Parent.text = "Parent ✓" if on else "Parent"
+
+## Look of the question's level (see LevelStyle).
+func set_difficulty(level: int) -> void:
+	LevelStyle.apply(self, level)
+
+## Shown until the question file has loaded.
+func set_placeholder() -> void:
+	set_text("…")
+	$Buttons/Level.text = "Lv. …"
 
 func get_text() -> String:
 	return $MainText.text

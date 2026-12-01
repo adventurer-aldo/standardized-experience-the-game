@@ -15,6 +15,7 @@ bg_color = Color(0.8039216, 0.5764706, 0, 1)
 bg_color = Color(0.53888, 0.4224, 0.96, 1)
 
 [node name="Question" type="VBoxContainer" unique_id=1321837111]
+theme_type_variation = &"LevelQuestionRow"
 offset_right = 200.0
 offset_bottom = 84.0
 size_flags_horizontal = 3
