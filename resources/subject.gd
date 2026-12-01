@@ -74,11 +74,23 @@ func size() -> int:
 func save(post:= true) -> void:
 	if !DirAccess.dir_exists_absolute(get_dir_path()):
 		DirAccess.make_dir_recursive_absolute(get_dir_path())
-	last_time_saved = Time.get_unix_time_from_system()
 	ResourceSaver.save(self, get_file_path(), ResourceSaver.FLAG_COMPRESS)
 	if post:
 		Main.subject_http.request("https://standardized-experience-cloud.adventureraldo.workers.dev/api/subject/", ["Content-type: application/json"], HTTPClient.METHOD_POST,
 		JSON.stringify([get_dictionary()]))
+
+## Marks the subject as just edited (a question was created, edited or deleted).
+## Only call this for real content edits: it decides the "last edited" sort order.
+func touch() -> void:
+	last_time_saved = Time.get_unix_time_from_system()
+
+## Sets last_time_saved to the newest question edit, if any question has one.
+func recompute_last_edit(questions: Array[Question]) -> void:
+	var latest := 0
+	for question in questions:
+		latest = maxi(latest, question.last_time_edited)
+	if latest > 0:
+		last_time_saved = latest
 
 func absorb_dictionary(dict: Dictionary) -> void:
 	id = dict["local_id"]
@@ -89,7 +101,9 @@ func absorb_dictionary(dict: Dictionary) -> void:
 	last_question_id = dict["last_question_id"]
 
 func update_experience() -> void:
-	var levels = get_questions().map(func (question: Question): return question.experience_level)
+	var questions := get_questions()
+	recompute_last_edit(questions)
+	var levels = questions.map(func (question: Question): return question.experience_level)
 	if !(levels.size() > 0): return
 	print(maximum_experience)
 	maximum_experience = levels.size() * 15

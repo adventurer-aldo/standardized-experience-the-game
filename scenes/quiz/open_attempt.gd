@@ -27,92 +27,20 @@ func prepare(with_question: Question):
 	questions.shuffle()
 	set_description(questions[0])
 
-func map_array_to_lowercase(array: Array) -> Array:
-	return array.map(func (element: String): return element.to_lower())
-
-func map_string_to_lower(string: String) -> String:
-	return string.to_lower()
-	
 func solve() -> bool:
-	var res = false
-	
-	# New attempt
-	res = true
-	var is_strict = question.is_strict
-	var is_order = question.is_order
-	
-	var attempts = Array($Attempt.fetch())
-	var answers = question.answer.map(func (answers_dict: Dictionary): return answers_dict["texts"])
-	# Do not care about case if not strict
-	
-	if !is_strict:
-		attempts = attempts.map(func (attempt: String):
-			return attempt.to_lower()
-		)
-		answers = answers.map(func (answers_array: Array):
-			return answers_array.map(func (answer: String):
-				return answer.to_lower()
-			)
-		)
-	
-	var attempts_copy = attempts.duplicate()
-	var answers_copy = answers.duplicate()
-	
-	for answer_i in range(answers.size()):
-		var matching_attempts = attempts_copy.map(func (attempt: String): 
-			return answers_copy.map(func (answer: Array):
-				return answer.has(attempt)
-			).has(true)
-		)
-		var erasing_answer_index = -1
-		
-		var ma = matching_attempts.has(true)
-		if ma:
-			erasing_answer_index = answers_copy.map(func (answer: Array):
-				return answer.has(attempts_copy[matching_attempts.find(true)])
-			).find(true)
-			answers_copy.remove_at(erasing_answer_index)
-			attempts_copy.remove_at(matching_attempts.find(true))
-	# The remaining answers don't have a match. Ergo, they were not written
-	# The remaining attempts are not correct.
-	
-	# Posting solving debugging
-	# print("#%s: %s" % [question_id, question.question[0]])
-	# print(answers_copy)
-	# print(attempts_copy)
-	for attempt_i in range(attempts.size()):
-		var matches = answers.map(func (answer: Array):
-			return answer.has(attempts[attempt_i])
-		)
-		if !matches.has(true):
-			res = false
-			var wrong:= ""
-			if answers_copy.size() > 0:
-				# answers_copy_similarity_map = answers_copy
-				answers_copy = answers_copy.map(func (answers_array: Array):
-					answers_array.sort_custom(func (answer_a: String, answer_b: String):
-						return answer_a.similarity(attempts[attempt_i]) > answer_b.similarity(attempts[attempt_i])
-					)
-					return answers_array
-				)
-				answers_copy.sort_custom(func (answers_array_a: Array, answers_array_b: Array):
-					return answers_array_a[0].similarity(attempts[attempt_i]) > answers_array_b[0].similarity(attempts[attempt_i])
-				)
-				var debug = answers_copy.pop_at(0)
-				wrong = debug[0]
-			$Attempt.cross(attempts[attempt_i], wrong)
-		else:
-			var index = matches.find(true)
-			answers.remove_at(index)
-			$Attempt.tick(attempts[attempt_i])
-			
-	if answers_copy.size() > 0:
-		res = false
-		for ans in answers_copy:
-			$Attempt.cross("", ans[0])
-			# new_correction.cross(ans[0])
-			
-	# New attempt finished
+	# Blank lines (e.g. a trailing newline) are not attempts.
+	var attempts: Array = Array($Attempt.fetch()) \
+		.map(func (attempt: String): return attempt.strip_edges()) \
+		.filter(func (attempt: String): return !attempt.is_empty())
+	# Each answer is a list of accepted alternatives, kept in their original case.
+	var answers: Array = question.answer.map(func (answer: Dictionary): return answer["texts"])
+
+	var res: bool
+	if question.is_order:
+		res = correct_in_order(attempts, answers)
+	else:
+		res = correct_in_any_order(attempts, answers)
+
 	$Attempt/Text.hide()
 	$Edit.show()
 	if res:
@@ -126,6 +54,82 @@ func solve() -> bool:
 func edit() -> void:
 	var edit_scene = edit_shortcut.instantiate()
 	edit_scene.subject_id = question.subject_id
+	edit_scene.load_saved_questions = false
 	edit_scene.silence = true
 	add_child(edit_scene)
 	edit_scene.on_edit_pressed(question.id)
+
+# ==============================================================================
+# CORRECTION
+# ==============================================================================
+# Comparison form of a text. Only used to compare; never shown to the player.
+func comparable(text: String) -> String:
+	text = text.strip_edges()
+	return text if question.is_strict else text.to_lower()
+
+func is_match(attempt: String, alts: Array) -> bool:
+	var target = comparable(attempt)
+	return alts.any(func (alt: String): return comparable(alt) == target)
+
+func similarity(attempt: String, alt: String) -> float:
+	return alt.to_lower().similarity(attempt.to_lower())
+
+# The alternative (in its original case) that looks most like what was written.
+func closest_alt(attempt: String, alts: Array) -> String:
+	var best: String = alts[0]
+	if attempt.is_empty(): return best
+	for alt in alts:
+		if similarity(attempt, alt) > similarity(attempt, best): best = alt
+	return best
+
+# Attempt i must match answer i.
+func correct_in_order(attempts: Array, answers: Array) -> bool:
+	var all_right = attempts.size() == answers.size()
+	for i in range(maxi(attempts.size(), answers.size())):
+		var attempt: String = attempts[i] if i < attempts.size() else ""
+		if i >= answers.size():
+			$Attempt.cross(attempt, "")
+		elif is_match(attempt, answers[i]):
+			$Attempt.tick(attempt)
+		else:
+			all_right = false
+			$Attempt.cross(attempt, closest_alt(attempt, answers[i]))
+	return all_right
+
+# Any attempt may match any answer, each answer used once.
+func correct_in_any_order(attempts: Array, answers: Array) -> bool:
+	# answer_owner[j] is the attempt matched to answer j, or -1.
+	var answer_owner: Array = []
+	answer_owner.resize(answers.size())
+	answer_owner.fill(-1)
+	for i in range(attempts.size()):
+		assign_attempt(i, attempts, answers, answer_owner, {})
+
+	var missing: Array = range(answers.size()).filter(func (j: int): return answer_owner[j] == -1)
+	var all_right = missing.is_empty() && attempts.size() == answers.size()
+
+	for i in range(attempts.size()):
+		if answer_owner.has(i):
+			$Attempt.tick(attempts[i])
+		elif missing.is_empty():
+			$Attempt.cross(attempts[i], "")
+		else:
+			# Show the unwritten answer this wrong attempt most resembles.
+			var scores = missing.map(func (j: int): return similarity(attempts[i], closest_alt(attempts[i], answers[j])))
+			var j: int = missing.pop_at(scores.find(scores.max()))
+			$Attempt.cross(attempts[i], closest_alt(attempts[i], answers[j]))
+	for j in missing:
+		$Attempt.cross("", answers[j][0])
+	return all_right
+
+# Bipartite matching step: try to give attempt i an answer, moving earlier
+# attempts to their other matching answers if needed. Without this, an attempt
+# matching an alt shared by two answers could steal the one another attempt needed.
+func assign_attempt(i: int, attempts: Array, answers: Array, answer_owner: Array, visited: Dictionary) -> bool:
+	for j in range(answers.size()):
+		if visited.has(j) || !is_match(attempts[i], answers[j]): continue
+		visited[j] = true
+		if answer_owner[j] == -1 || assign_attempt(answer_owner[j], attempts, answers, answer_owner, visited):
+			answer_owner[j] = i
+			return true
+	return false

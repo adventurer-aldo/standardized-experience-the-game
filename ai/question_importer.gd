@@ -170,6 +170,9 @@ static func import_sections(subject_id: int, base_tags: Array, sections: Array, 
 			deleted += 1
 
 	subject.update_experience()
+	if created.size() + edited + deleted > 0:
+		subject.touch()
+		subject.save(false)
 	if post_to_cloud:
 		subject.save(true)
 	print("Importer: created %d, edited %d, deleted %d, skipped %d already present" % [created.size(), edited, deleted, skipped])

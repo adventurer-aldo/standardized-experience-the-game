@@ -12,7 +12,16 @@ var title = "Default Subject"
 var question = Question.new()
 var subject: Subject
 @export var silence = false
-var search_thread = Thread.new()
+# Off when opened just to edit one question (e.g. from a quiz): skips listing the whole subject.
+@export var load_saved_questions = true
+
+# Saved questions are read from disk on a thread and turned into rows a few per frame.
+const ROW_BUDGET_USEC = 4000
+var load_thread: Thread
+var load_mutex = Mutex.new()
+var loaded_queue: Array = []
+var loading_done = false
+var cancel_loading = false
 
 var might_mode:= false
 
@@ -23,7 +32,8 @@ func _ready() -> void:
 	_on_add_question_alt_pressed()
 	$Items/ScrollData/Data/Types/M/VBoxContainer/Types/Open.button_pressed = true
 	_on_open_pressed()
-	set_container()
+	if load_saved_questions:
+		set_container()
 	
 	if silence:
 		$BGM.stop()
@@ -54,31 +64,92 @@ func _on_reset_pressed() -> void:
 	question.id = 0
 
 func set_container() -> void:
-	question.get_subject().get_questions().map(func (saved_question):
-		# var a = Thread.new()
-		# a.start(add_question_to_container.bind(saved_question))
-		add_question_to_container(saved_question)
-	)
+	load_thread = Thread.new()
+	load_thread.start(load_saved_questions_thread.bind(question.get_subject().get_dir_path()))
+	set_process(true)
 
-func add_question_to_container(saved_question: Question) -> void:
-	var question_to_add
+# Runs on load_thread. Only touches disk and the shared queue, never the scene tree.
+func load_saved_questions_thread(dir_path: String) -> void:
+	var files = Array(DirAccess.get_files_at(dir_path))
+	files.reverse() # Newest first, so rows can be appended in display order.
+	for filename in files:
+		if cancel_loading: break
+		var saved_question = ResourceLoader.load(dir_path + "/" + filename) as Question
+		if saved_question == null: continue
+		load_mutex.lock()
+		loaded_queue.push_back(saved_question)
+		load_mutex.unlock()
+	load_mutex.lock()
+	loading_done = true
+	load_mutex.unlock()
+
+func _process(_delta: float) -> void:
+	if load_thread == null:
+		set_process(false)
+		return
+	load_mutex.lock()
+	var batch = loaded_queue.duplicate()
+	loaded_queue.clear()
+	var done = loading_done
+	load_mutex.unlock()
+
 	var container_node = $QuestionsScroll/QuestionsContainer
-	if container_node.has_node(str(saved_question.id)):
-		question_to_add = container_node.get_node(str(saved_question.id))
+	var start = Time.get_ticks_usec()
+	var search_text: String = $Search/Elements/SearchBar.text.strip_edges()
+	while !batch.is_empty() && Time.get_ticks_usec() - start < ROW_BUDGET_USEC:
+		var saved_question: Question = batch.pop_front()
+		# A newer copy may already be in the list if it was saved while loading.
+		if container_node.has_node(str(saved_question.id)): continue
+		var row = make_question_row(saved_question)
+		container_node.add_child(row)
+		if !search_text.is_empty(): row.visible = row.get_text().containsn(search_text)
+	update_amount()
+
+	if !batch.is_empty():
+		# Out of time this frame; put the rest back in front for the next one.
+		load_mutex.lock()
+		loaded_queue = batch + loaded_queue
+		load_mutex.unlock()
+	elif done:
+		load_thread.wait_to_finish()
+		load_thread = null
+		set_process(false)
+
+func _exit_tree() -> void:
+	if load_thread != null:
+		cancel_loading = true
+		load_thread.wait_to_finish()
+		load_thread = null
+
+func update_amount() -> void:
+	var count = $QuestionsScroll/QuestionsContainer.get_child_count()
+	$SubjectBar/AmountBar/Amount.text = str(count).lpad(2, '0')
+
+func make_question_row(saved_question: Question) -> Node:
+	var row = saved_question_packed_scene.instantiate()
+	row.parent_pressed.connect(on_parent_pressed)
+	row.edit_pressed.connect(on_edit_pressed)
+	row.delete_pressed.connect(on_grid_delete_pressed)
+	row.reset_pressed.connect(on_reset_pressed)
+	row.name = str(saved_question.id)
+	row.id = saved_question.id
+	row.set_text(saved_question.question[0])
+	row.set_level(saved_question.experience_level)
+	return row
+
+# For a single question that was just saved or reset: update its row, or add it on top.
+func add_question_to_container(saved_question: Question) -> void:
+	if !load_saved_questions: return
+	var container_node = $QuestionsScroll/QuestionsContainer
+	var row = container_node.get_node_or_null(str(saved_question.id))
+	if row == null:
+		row = make_question_row(saved_question)
+		container_node.add_child(row)
 	else:
-		question_to_add = saved_question_packed_scene.instantiate()
-		question_to_add.parent_pressed.connect(on_parent_pressed)
-		question_to_add.edit_pressed.connect(on_edit_pressed)
-		question_to_add.delete_pressed.connect(on_grid_delete_pressed)
-		question_to_add.reset_pressed.connect(on_reset_pressed)
-		question_to_add.name = str(saved_question.id)
-		question_to_add.id = saved_question.id
-	question_to_add.set_text(saved_question.question[0])
-	question_to_add.set_level(saved_question.experience_level)
-	if question_to_add.get_parent() == null:
-		container_node.add_child(question_to_add)
-	container_node.move_child(question_to_add, 0)
-	$SubjectBar/AmountBar/Amount.text = str(container_node.get_child_count()).lpad(2, '0')
+		row.set_text(saved_question.question[0])
+		row.set_level(saved_question.experience_level)
+	container_node.move_child(row, 0)
+	update_amount()
 
 func _on_add_question_alt_pressed() -> void:
 	var q_scene = question_packed_scene.instantiate()
@@ -156,7 +227,10 @@ func on_parent_pressed(id: int) -> void:
 	$Items/ScrollData/Data/ParentsContainer/ParentsFlow.add_parent(id)
 
 func on_grid_delete_pressed(id: int) -> void:
-	question.get_subject().erase_question(id)
+	var subj = question.get_subject()
+	subj.erase_question(id)
+	subj.touch()
+	subj.save()
 
 func on_reset_pressed(id: int) -> void:
 	var to_reset = question.get_subject().get_question(id)
@@ -228,7 +302,7 @@ func _on_submit_pressed() -> void:
 		question.create()
 		subject.maximum_experience += 1
 
-	subject.last_time_saved = Time.get_unix_time_from_system()
+	subject.touch()
 	subject.save()
 	add_question_to_container(question)
 	$SFX.play_file("submit")

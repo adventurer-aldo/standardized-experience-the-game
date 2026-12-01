@@ -10,10 +10,7 @@ func _ready() -> void:
 	$Levels/SecondButton.button_pressed = level == 2
 	$Levels/ExamButton.button_pressed = level == 4
 	Main.wipe_out()
-	var subjects = Main.data.get_subjects()
-	subjects.sort_custom(func (subject_a: Subject, subject_b:Subject):
-		return subject_a.last_time_saved > subject_b.last_time_saved
-	)
+	var subjects = Main.data.get_subjects_by_last_edit()
 	subjects.map(func (subject):
 		var subj = subject_scene.instantiate()
 		subj.subject_id = subject.id

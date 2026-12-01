@@ -1,10 +1,8 @@
 [gd_scene format=3 uid="uid://cv2vxjaxap2kq"]
 
 [ext_resource type="Script" uid="uid://dsggau1ibsre8" path="res://ai/despacito.gd" id="1_fhsnf"]
-[ext_resource type="Script" uid="uid://bt8lw46f04d1s" path="res://ai/devel.gd" id="2_s218j"]
 
 [node name="Node" type="Node" unique_id=1635684817]
 script = ExtResource("1_fhsnf")
 
 [node name="Despair" type="Node" parent="." unique_id=1948394700]
-script = ExtResource("2_s218j")

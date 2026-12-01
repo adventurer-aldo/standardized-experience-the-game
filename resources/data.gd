@@ -142,6 +142,16 @@ func get_subjects() -> Array[Subject]:
 		subjects.push_back(ResourceLoader.load("user://subjects/" + filename))
 	return subjects
 
+## Subjects ordered by last edit (newest first), ties broken by id.
+func get_subjects_by_last_edit() -> Array[Subject]:
+	var subjects := get_subjects()
+	subjects.sort_custom(func (a: Subject, b: Subject):
+		if a.last_time_saved != b.last_time_saved:
+			return a.last_time_saved > b.last_time_saved
+		return a.id > b.id
+	)
+	return subjects
+
 func get_subject(subject_id: int) -> Subject:
 	return ResourceLoader.load("user://subjects/" + str(subject_id).lpad(10, "0") + ".tres")
 
