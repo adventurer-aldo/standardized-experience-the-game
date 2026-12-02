@@ -9,15 +9,21 @@ signal signal_sync
 
 ## Phone canvas: 720 px wide, portrait (the PC canvas is 1280x720 landscape).
 const MOBILE_SIZE = Vector2i(720, 1280)
+## Desktop Next (prototype, "-- --desktop-next"): the phone's design language on a landscape
+## canvas, with a sidebar shell. Its scenes live in scenes/desktop_next and use the same scripts.
+const NEXT_SIZE = Vector2i(1920, 1080)
+const NEXT_SHELL = "res://scenes/desktop_next/shell.tscn"
+var shell: CanvasLayer
 
 func _ready() -> void:
-	if is_mobile(): get_window().content_scale_size = MOBILE_SIZE
+	if is_mobile(): setup_mobile()
 	if FileAccess.file_exists("user://data.tres"):
 		data = ResourceLoader.load("user://data.tres")
 	else:
 		data = Data.new()
 		data.save()
 	Soundtrack.choose(data.soundtrack_path)
+	if is_mobile(): refresh_appearance()
 	if !DirAccess.dir_exists_absolute("user://journeys"):
 		DirAccess.make_dir_absolute("user://journeys")
 	if !DirAccess.dir_exists_absolute("user://mediasets"):
@@ -60,19 +66,39 @@ func flush_experience() -> void:
 # SCENES — every screen has a PC (landscape) and a phone (portrait) layout using the same script.
 # ==============================================================================
 const SCENES = {
+	"intro": ["res://scenes/intro.tscn", "res://scenes/mobile/intro_mobile.tscn"],
 	"main": ["res://scenes/main.tscn", "res://scenes/mobile/main_mobile.tscn"],
 	"library": ["res://scenes/data/data_subject.tscn", "res://scenes/mobile/subjects_mobile.tscn"],
 	"freestyle": ["res://scenes/freestyle.tscn", "res://scenes/mobile/freestyle_mobile.tscn"],
 	"quiz": ["res://scenes/quiz/quiz.tscn", "res://scenes/mobile/quiz_mobile.tscn"],
 	"journey": ["res://scenes/journey/journey.tscn", "res://scenes/mobile/journey_mobile.tscn"],
 	"sync": ["res://scenes/sync/sync_hub.tscn", "res://scenes/mobile/sync_hub_mobile.tscn"],
+	# Pieces screens build with (not screens themselves).
+	"open_attempt": ["res://scenes/quiz/open_attempt.tscn", "res://scenes/mobile/quiz/open_attempt_mobile.tscn"],
+}
+## Desktop Next layouts by the same keys; a key missing here uses the phone layout.
+const NEXT_SCENES = {
+	"intro": "res://scenes/desktop_next/intro_next.tscn",
+	"main": "res://scenes/desktop_next/main_next.tscn",
+	"library": "res://scenes/desktop_next/library_next.tscn",
+	"freestyle": "res://scenes/desktop_next/freestyle_next.tscn",
+	"quiz": "res://scenes/desktop_next/quiz_next.tscn",
+	"journey": "res://scenes/desktop_next/journey_next.tscn",
+	"sync": "res://scenes/desktop_next/sync_next.tscn",
 }
 
 ## Phone layouts on mobile devices (or when run with "-- --mobile" to try them on PC).
+## (Desktop Next counts too: its scenes grew out of the phone ones and take the same paths.)
 func is_mobile() -> bool:
-	return OS.has_feature("mobile") || "--mobile" in OS.get_cmdline_user_args()
+	return OS.has_feature("mobile") || "--mobile" in OS.get_cmdline_user_args() || is_desktop_next()
+
+## The Desktop Next prototype: landscape, sidebar, pointer and keyboard first.
+func is_desktop_next() -> bool:
+	return "--desktop-next" in OS.get_cmdline_user_args()
 
 func scene_path(key: String) -> String:
+	if is_desktop_next() && NEXT_SCENES.has(key) && ResourceLoader.exists(NEXT_SCENES[key]):
+		return NEXT_SCENES[key]
 	var paths: Array = SCENES[key]
 	var path: String = paths[1] if is_mobile() else paths[0]
 	return path if ResourceLoader.exists(path) else paths[0]
@@ -80,6 +106,237 @@ func scene_path(key: String) -> String:
 ## Changes to a screen by name (see SCENES).
 func go(key: String) -> void:
 	get_tree().change_scene_to_file(scene_path(key))
+
+# ==============================================================================
+# PHONE — iOS look for the whole window and UIKit-like screen transitions.
+# ==============================================================================
+const MOBILE_THEME = "res://themes/mobile.tres"
+const MOBILE_BACKGROUND = Color("f2f2f7")
+## Covers the screen between scenes on phones (instead of the PC's diagonal wipe).
+var cover: ColorRect
+var cover_tween: Tween
+
+func setup_mobile() -> void:
+	get_window().content_scale_size = NEXT_SIZE if is_desktop_next() else MOBILE_SIZE
+	if is_desktop_next():
+		shell = load(NEXT_SHELL).instantiate()
+		add_child(shell)
+	# Every control, sheet and popup inherits the phone theme from the window.
+	get_window().theme = load(MOBILE_THEME)
+	RenderingServer.set_default_clear_color(MOBILE_BACKGROUND)
+	$LoadingWipe.hide()
+	cover = ColorRect.new()
+	cover.color = MOBILE_BACKGROUND
+	cover.z_index = 1
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.modulate.a = 0.0
+	add_child(cover)
+	# Light or dark (see Appearance): every node is adapted as it appears; checked again now and
+	# then (the clock, the device setting) and when the setting changes.
+	get_tree().node_added.connect(func (node): if dark: Appearance.adapt(node, true))
+	refresh_appearance()
+	var ticker = Timer.new()
+	ticker.wait_time = 20.0
+	ticker.autostart = true
+	ticker.timeout.connect(refresh_appearance)
+	add_child(ticker)
+	# Started with "-- --mobile" on a PC, the project's main scene is the PC intro: swap it.
+	if !OS.has_feature("mobile"): swap_to_mobile_intro.call_deferred()
+
+# ------------------------------------------------------------------------------
+# Keyboard avoidance — the on-screen keyboard never hides what you're typing in. A field in a
+# scroll list gets room under the list and is scrolled into view; anything else (a field docked
+# at the bottom) lifts the whole screen just enough.
+# ------------------------------------------------------------------------------
+var keyboard_height:= 0.0
+var keyboard_scroll: ScrollContainer
+var keyboard_padding:= 0.0
+var keyboard_lift:= 0.0
+var keyboard_lifted: Control
+
+func _process(_delta: float) -> void:
+	if is_mobile(): avoid_keyboard()
+
+func avoid_keyboard() -> void:
+	var screen_px = float(DisplayServer.window_get_size().y)
+	var height = 0.0
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) && screen_px > 0.0:
+		height = DisplayServer.virtual_keyboard_get_height() * get_viewport().get_visible_rect().size.y / screen_px
+	var focus = get_viewport().gui_get_focus_owner()
+	var typing = focus is LineEdit || focus is TextEdit
+	if !typing: height = 0.0
+	follow_growing_field(focus if typing else null)
+	if is_equal_approx(height, keyboard_height) && (height == 0.0 || !focus_moved(focus)): return
+	keyboard_height = height
+	release_keyboard_room()
+	if height <= 0.0: return
+	var scroll = scroll_of(focus)
+	if scroll != null:
+		keyboard_scroll = scroll
+		keyboard_padding = height
+		var style: StyleBox = scroll.get_theme_stylebox("panel").duplicate()
+		style.content_margin_bottom = maxf(style.content_margin_bottom, 0.0) + height
+		scroll.add_theme_stylebox_override("panel", style)
+		reveal.call_deferred(scroll, focus)
+	else:
+		var screen = current_screen()
+		var bottom = focus.get_global_rect().end.y + 24.0
+		var visible = get_viewport().get_visible_rect().size.y - height
+		if screen != null && bottom > visible:
+			keyboard_lifted = screen
+			keyboard_lift = bottom - visible
+			create_tween().tween_property(screen, "position:y", -keyboard_lift, 0.25).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	keyboard_focus = focus
+
+var keyboard_focus: Control
+var keyboard_focus_height:= 0.0
+
+## A field that grows while typing (a new line) keeps its end in view: above the keyboard when
+## there is one, and above whatever floats over the list's bottom padding (the quiz's Solve)
+## either way. Moving to another field is left to the list's own follow-focus.
+func follow_growing_field(focus: Control) -> void:
+	if focus != keyboard_focus_grown_field:
+		keyboard_focus_grown_field = focus
+		keyboard_focus_height = focus.size.y if focus != null else 0.0
+		return
+	if focus == null || absf(focus.size.y - keyboard_focus_height) <= 1.0: return
+	var grew = focus.size.y > keyboard_focus_height
+	keyboard_focus_height = focus.size.y
+	var scroll = scroll_of(focus)
+	if grew && scroll != null: reveal(scroll, focus)
+
+var keyboard_focus_grown_field: Control
+func focus_moved(focus: Control) -> bool:
+	return focus != keyboard_focus
+
+## Scrolls `scroll` so `focus` sits between the top of the list and the top of the keyboard.
+## (Godot's ensure_control_visible only knows the list's own edges, which the keyboard covers.)
+func reveal(scroll: ScrollContainer, focus: Control) -> void:
+	# Two frames: the room added under the list is laid out and the scroll limits know it.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if !is_instance_valid(scroll) || !is_instance_valid(focus): return
+	var area = scroll.get_global_rect()
+	var top = area.position.y + 24.0
+	# The list's own bottom padding (minus the room added for the keyboard) is where floating
+	# buttons sit; the keyboard covers the rest of the screen's bottom.
+	var padding = scroll.get_theme_stylebox("panel").content_margin_bottom
+	if scroll == keyboard_scroll: padding -= keyboard_padding
+	var bottom = minf(area.end.y - maxf(padding, 0.0) + 40.0, get_viewport().get_visible_rect().size.y - keyboard_height) - 32.0
+	var rect = focus.get_global_rect()
+	# A field taller than the room left: keep where the typing happens in view. Writing at the
+	# end (the usual case) follows the field's end: the quiz draws answers in handwriting over the
+	# field, so Godot's own caret position doesn't match the lines you see there.
+	if rect.size.y > bottom - top && focus is TextEdit:
+		var edit: TextEdit = focus
+		var last_line = edit.get_line_count() - 1
+		var at_end = edit.get_caret_line() == last_line && edit.get_caret_column() == edit.get_line(last_line).length()
+		var band = edit.get_line_height() * 2.5
+		var caret_y = rect.end.y if at_end else rect.position.y + edit.get_pos_at_line_column(edit.get_caret_line(), edit.get_caret_column()).y
+		rect = Rect2(rect.position.x, caret_y - band, rect.size.x, band)
+	var shift = 0.0
+	if rect.end.y > bottom: shift = rect.end.y - bottom
+	if rect.position.y - shift < top: shift = rect.position.y - top
+	if absf(shift) < 2.0: return
+	var target = scroll.scroll_vertical + shift
+	if scroll.has_method("scroll_y_to"):
+		scroll.scroll_y_to(-target, 0.3)
+	else:
+		create_tween().tween_property(scroll, "scroll_vertical", int(target), 0.3).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+
+func release_keyboard_room() -> void:
+	if is_instance_valid(keyboard_scroll):
+		var style: StyleBox = keyboard_scroll.get_theme_stylebox("panel").duplicate()
+		style.content_margin_bottom = maxf(style.content_margin_bottom - keyboard_padding, 0.0)
+		keyboard_scroll.add_theme_stylebox_override("panel", style)
+	keyboard_scroll = null
+	keyboard_padding = 0.0
+	if is_instance_valid(keyboard_lifted):
+		create_tween().tween_property(keyboard_lifted, "position:y", 0.0, 0.25).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	keyboard_lifted = null
+	keyboard_lift = 0.0
+	keyboard_focus = null
+
+## The scroll list a control sits in, if any.
+func scroll_of(control: Node) -> ScrollContainer:
+	var node = control.get_parent()
+	while node != null:
+		if node is ScrollContainer: return node
+		node = node.get_parent()
+	return null
+
+var dark:= false
+
+func refresh_appearance() -> void:
+	if !is_mobile() || data == null: return
+	var want = Appearance.wants_dark()
+	if want == dark && get_window().theme != null: return
+	dark = want
+	get_window().theme = Appearance.dark_theme() if dark else load(MOBILE_THEME)
+	var background = Color.BLACK if dark else MOBILE_BACKGROUND
+	RenderingServer.set_default_clear_color(background)
+	if cover != null: cover.color = background
+	Appearance.adapt_tree(get_tree().root, dark)
+
+func swap_to_mobile_intro() -> void:
+	var scene = get_tree().current_scene
+	if scene != null && scene.scene_file_path == SCENES["intro"][0]:
+		scene.process_mode = Node.PROCESS_MODE_DISABLED
+		go("intro")
+
+## The screen on show: the last child of the root window (scenes come after the autoloads).
+func current_screen() -> Control:
+	var root = get_tree().root
+	var last = root.get_child(root.get_child_count() - 1)
+	return last as Control if last != self else null
+
+## Leaving a screen: it recedes and dims, as when UIKit pushes the next one over it.
+func cover_in(to_color: Color) -> void:
+	var background = Color.BLACK if dark else MOBILE_BACKGROUND
+	cover.color = background if to_color == Color('ffb600') else to_color
+	cover.mouse_filter = Control.MOUSE_FILTER_STOP
+	if cover_tween != null: cover_tween.kill()
+	cover_tween = create_tween().set_parallel().set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	var screen = current_screen()
+	if is_desktop_next():
+		# Desktop Next: the page sinks back and fades under the sidebar, which stays.
+		if screen != null:
+			screen.pivot_offset = screen.size / 2.0
+			cover_tween.tween_property(screen, "scale", Vector2.ONE * 0.97, 0.28)
+			cover_tween.tween_property(screen, "modulate:a", 0.0, 0.24)
+		cover_tween.tween_property(cover, "modulate:a", 1.0, 0.26)
+		await cover_tween.finished
+		wipe_finished.emit()
+		return
+	if screen != null:
+		screen.pivot_offset = screen.size / 2.0
+		cover_tween.tween_property(screen, "scale", Vector2.ONE * 0.94, 0.3)
+		cover_tween.tween_property(screen, "position:x", -60.0, 0.3)
+	cover_tween.tween_property(cover, "modulate:a", 1.0, 0.24)
+	await cover_tween.finished
+	wipe_finished.emit()
+
+## Arriving on a screen: it slides in from the right edge and settles with a spring.
+func cover_out() -> void:
+	if cover_tween != null: cover_tween.kill()
+	cover.modulate.a = 1.0
+	var screen = current_screen()
+	cover_tween = create_tween().set_parallel()
+	if is_desktop_next() && screen != null:
+		# Desktop Next: the new page rises a little into place.
+		var home_y = screen.position.y
+		screen.position.y = home_y + 48.0
+		screen.modulate.a = 0.0
+		cover_tween.tween_property(screen, "position:y", home_y, 0.7).set_trans(Tween.TRANS_SPRING).set_ease(Tween.EASE_OUT)
+		cover_tween.tween_property(screen, "modulate:a", 1.0, 0.3).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	elif screen != null:
+		screen.position.x = 90.0
+		cover_tween.tween_property(screen, "position:x", 0.0, 0.6).set_trans(Tween.TRANS_SPRING).set_ease(Tween.EASE_OUT)
+	cover_tween.tween_property(cover, "modulate:a", 0.0, 0.34).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	await cover_tween.finished
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wipe_finished.emit()
 
 func begin_update() -> void:
 	thread.start(update)
@@ -109,6 +366,9 @@ func update() -> bool:
 		return false
 
 func wipe_in(to_color:= Color('ffb600')) -> void:
+	if is_mobile():
+		cover_in(to_color)
+		return
 	$WipeAnim.play("wipe_in")
 	await $WipeAnim.animation_finished
 	var new_tween = get_tree().create_tween()
@@ -117,6 +377,9 @@ func wipe_in(to_color:= Color('ffb600')) -> void:
 	wipe_finished.emit()
 
 func wipe_out() -> void:
+	if is_mobile():
+		cover_out()
+		return
 	$WipeAnim.play("wipe_out")
 	await $WipeAnim.animation_finished
 	wipe_finished.emit()

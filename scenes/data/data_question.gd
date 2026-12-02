@@ -48,6 +48,7 @@ func _ready() -> void:
 	refresh_sections()
 	change_level(question.level)
 	$Items/ScrollData/Data/ParentsContainer/ParentsFlow.parents_changed.connect(refresh_parent_marks)
+	$Items/ScrollData/Data/ParentsContainer/ParentsFlow.parent_selected.connect(reveal_question)
 	add_media_button()
 	if load_saved_questions:
 		set_container()
@@ -553,6 +554,25 @@ func set_question_media(media_id: int) -> void:
 	refresh_media_preview()
 
 
+
+## A parent chip was clicked: its question is shown (even if the search hid it), scrolled to
+## and flashed in the list.
+func reveal_question(id: int) -> void:
+	var row = $QuestionsScroll/QuestionsContainer.get_node_or_null(str(id))
+	if row == null: return
+	row.show()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if !is_instance_valid(row): return
+	var scroll: ScrollContainer = $QuestionsScroll
+	var target = row.global_position.y - scroll.get_child(0).global_position.y - 40.0
+	var tween = create_tween()
+	tween.tween_property(scroll, "scroll_vertical", int(maxf(target, 0.0)), 0.4).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	await tween.finished
+	var glow = create_tween()
+	for i in 2:
+		glow.tween_property(row, "modulate", Color(0.55, 0.78, 1.0), 0.18)
+		glow.tween_property(row, "modulate", Color.WHITE, 0.3)
 
 func _on_search_bar_text_changed(new_text: String) -> void:
 	for question_query in $QuestionsScroll/QuestionsContainer.get_children():

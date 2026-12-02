@@ -13,7 +13,10 @@ var thumbnail: TextureRect
 func _ready() -> void:
 	var image_button: Button = $Answer/Set/AddImage
 	image_button.show()
-	image_button.text = "Img"
+	# Icons rather than words, so the answer's own text gets the room.
+	image_button.text = ""
+	image_button.icon = preload("res://graphics/mobile/icon_image.svg")
+	image_button.add_theme_constant_override("icon_max_width", 28 if UI.IOS else 20)
 	image_button.focus_mode = Control.FOCUS_NONE
 	image_button.tooltip_text = "Picture for this answer (shown when quizzed as Choice)"
 	image_button.pressed.connect(_on_add_image_pressed)
@@ -25,6 +28,12 @@ func _ready() -> void:
 	thumbnail.texture = image_texture
 	$Answer/Set.add_child(thumbnail)
 	$Answer/Set.move_child(thumbnail, image_button.get_index() + 1)
+	if UI.IOS:
+		# Starts away; Opens.refresh_rows() brings it in once there's a second answer.
+		var delete: Button = $Answer/Set/DeleteAnswer
+		delete.modulate.a = 0.0
+		delete.scale = Vector2.ONE * 0.4
+		delete.disabled = true
 
 func to_decoy() -> void:
 	is_decoy = true
@@ -64,10 +73,22 @@ func _on_delete_answer_pressed() -> void:
 		clean()
 
 func should_delete_hide() -> void:
-	if get_parent().get_child_count() > 1:
-		$Answer/Set/DeleteAnswer.show()
-	else:
-		$Answer/Set/DeleteAnswer.hide()
+	if get_parent() == null: return
+	var rows = get_parent().get_children().filter(func (row): return !row.is_queued_for_deletion())
+	var deletable = rows.size() > 1
+	var delete: Button = $Answer/Set/DeleteAnswer
+	if !UI.IOS:
+		delete.visible = deletable
+		return
+	# Phones keep the minus's column, so the answer and its alternatives don't shift sideways:
+	# it shrinks and fades away instead.
+	if delete.disabled == !deletable: return
+	delete.disabled = !deletable
+	delete.mouse_filter = Control.MOUSE_FILTER_STOP if deletable else Control.MOUSE_FILTER_IGNORE
+	Motion.center_pivot(delete)
+	var tween = delete.create_tween().set_parallel()
+	tween.tween_property(delete, "modulate:a", 1.0 if deletable else 0.0, 0.2)
+	tween.tween_property(delete, "scale", Vector2.ONE * (1.0 if deletable else 0.4), 0.45).set_trans(Motion.SPRING).set_ease(Tween.EASE_OUT)
 
 func clean():
 	$Answer/Set/Text.text = ""

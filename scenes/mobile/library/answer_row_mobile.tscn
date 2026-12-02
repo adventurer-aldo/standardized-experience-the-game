@@ -1,0 +1,145 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/data/DataQuestion/OpensChoice/opens_row.gd" id="1_row"]
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/answer_alt_mobile.tscn" id="2_alt"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/circle_minus.svg" id="3_minus"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/circle_plus.svg" id="4_alt"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/press_feedback.gd" id="5_press"]
+
+[sub_resource type="InputEventKey" id="InputEventKey_alt1"]
+device = -1
+alt_pressed = true
+keycode = 43
+
+[sub_resource type="InputEventKey" id="InputEventKey_alt2"]
+device = -1
+alt_pressed = true
+keycode = 61
+unicode = 61
+
+[sub_resource type="Shortcut" id="Shortcut_alt"]
+events = [SubResource("InputEventKey_alt1"), SubResource("InputEventKey_alt2")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_delete"]
+device = -1
+alt_pressed = true
+keycode = 45
+
+[sub_resource type="Shortcut" id="Shortcut_delete"]
+events = [SubResource("InputEventKey_delete")]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order"]
+bg_color = Color(0, 0.47843137, 1, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[node name="Row" type="HBoxContainer"]
+theme_override_constants/separation = 0
+script = ExtResource("1_row")
+alt_scene = ExtResource("2_alt")
+
+[node name="Answer" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Set" type="HBoxContainer" parent="Answer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="DeleteAnswer" type="Button" parent="Answer/Set" node_paths=PackedStringArray("shortcut_context")]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "Remove this answer"
+theme_type_variation = &"DeleteBadge"
+shortcut_context = NodePath("../../..")
+shortcut = SubResource("Shortcut_delete")
+icon = ExtResource("3_minus")
+icon_alignment = 1
+
+[node name="PressFeedback" type="Node" parent="Answer/Set/DeleteAnswer"]
+script = ExtResource("5_press")
+pressed_scale = 0.8
+
+[node name="Text" type="TextEdit" parent="Answer/Set"]
+custom_minimum_size = Vector2(100, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "The answer"
+wrap_mode = 1
+scroll_fit_content_height = true
+caret_blink = true
+
+[node name="Order" type="Control" parent="Answer/Set/Text"]
+visible = false
+anchors_preset = 0
+offset_left = -14.0
+offset_top = -14.0
+offset_right = 22.0
+offset_bottom = 22.0
+mouse_filter = 2
+
+[node name="Text" type="Label" parent="Answer/Set/Text/Order"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Background" type="Panel" parent="Answer/Set/Text/Order/Text"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_order")
+
+[node name="AddImage" type="Button" parent="Answer/Set"]
+visible = false
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"IconButton"
+
+[node name="Alts" type="VBoxContainer" parent="Answer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AltAdder" type="MarginContainer" parent="Answer"]
+layout_mode = 2
+theme_override_constants/margin_left = 58
+
+[node name="AddAlt" type="Button" parent="Answer/AltAdder" node_paths=PackedStringArray("shortcut_context")]
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+tooltip_text = "Another accepted way to write this answer"
+theme_type_variation = &"InsertRow"
+theme_override_constants/icon_max_width = 28
+theme_override_font_sizes/font_size = 24
+shortcut_context = NodePath("../../..")
+shortcut = SubResource("Shortcut_alt")
+text = "Another way to write it"
+icon = ExtResource("4_alt")
+
+[node name="PressFeedback" type="Node" parent="Answer/AltAdder/AddAlt"]
+script = ExtResource("5_press")
+
+[connection signal="pressed" from="Answer/AltAdder/AddAlt" to="." method="_on_add_alt_pressed"]
+[connection signal="pressed" from="Answer/Set/DeleteAnswer" to="." method="_on_delete_answer_pressed"]

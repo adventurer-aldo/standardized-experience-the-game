@@ -21,8 +21,13 @@ class_name Quiz
 
 ## Chance a quiz that allows it gets ambush questions.
 const AMBUSH_CHANCE = 1.0 / 3.0
+## The Recurrence Exam ambushes more often, with more questions, and earlier.
+const RECURRENCE_AMBUSH_CHANCE = 2.0 / 3.0
+const AMBUSH_SIZE = 4
+const RECURRENCE_AMBUSH_SIZE = 8
 ## Seconds left when the rush (or the ambush) starts.
 const RUSH_SECONDS = 90.0
+const RECURRENCE_AMBUSH_SECONDS = 240.0
 ## An ambush needs at least this much quiet time before the rush; a shorter quiz (capped by the
 ## journey stage's deadline) gets its ambush questions from the start and a plain rush instead.
 const AMBUSH_MIN_CALM = 30.0
@@ -48,7 +53,7 @@ static func make(subject_id: int, quiz_level: int, options:= {}) -> Quiz:
 	if !quiz.generate():
 		quiz.delete()
 		return null
-	if quiz.allows_ambush() && randf() < AMBUSH_CHANCE:
+	if quiz.allows_ambush() && randf() < quiz.get_ambush_chance():
 		quiz.generate_ambush_questions(quiz.has_time_for_ambush())
 	quiz.save()
 	return quiz
@@ -76,6 +81,8 @@ func get_title() -> String:
 const JOURNEY_MINUTES = {&"first": 9, &"second": 9, &"reposition": 9, &"mini_test_1": 12,
 	&"mini_test_2": 12, &"dissertation": 12, &"exam": 15, &"recurrence": 10, &"extraordinary": 240}
 const FREESTYLE_MINUTES = 10
+## Exams (level 4) last this long in freestyle too.
+const EXAM_MINUTES = 15
 ## Extraordinary starts with this many questions that have no parents.
 const EXTRAORDINARY_START = 10
 
@@ -84,7 +91,7 @@ func is_extraordinary() -> bool:
 
 func get_duration() -> float:
 	if is_in_journey(): return JOURNEY_MINUTES.get(journey_test, FREESTYLE_MINUTES) * 60.0
-	return FREESTYLE_MINUTES * 60.0
+	return (EXAM_MINUTES if level == 4 else FREESTYLE_MINUTES) * 60.0
 
 ## The full duration, cut short when a timed journey's stage closes before the quiz would end.
 func get_capped_duration() -> float:
@@ -96,18 +103,30 @@ func get_capped_duration() -> float:
 
 ## Whether there's calm enough before the rush for an ambush to surprise anyone.
 func has_time_for_ambush() -> bool:
-	return end_time - start_time >= RUSH_SECONDS + AMBUSH_MIN_CALM
+	return end_time - start_time >= get_ambush_seconds() + AMBUSH_MIN_CALM
 
-## Journey ambushes only bring questions of the tests seen so far; exams have none.
+func is_recurrence() -> bool:
+	return level == 5 || journey_test == &"recurrence"
+
+## Seconds left when the ambush comes.
+func get_ambush_seconds() -> float:
+	return RECURRENCE_AMBUSH_SECONDS if is_recurrence() else RUSH_SECONDS
+
+func get_ambush_chance() -> float:
+	return RECURRENCE_AMBUSH_CHANCE if is_recurrence() else AMBUSH_CHANCE
+
+## Which levels ambush is set in the User screen (never the Extraordinary). Journey ambushes
+## only bring questions of the tests seen so far, and mini tests / dissertations get none.
 func allows_ambush() -> bool:
-	if is_extraordinary(): return false
-	return !is_in_journey() || journey_test in [&"first", &"second", &"reposition"]
+	if is_extraordinary() || !(level in Main.data.ambush_levels): return false
+	return !is_in_journey() || !get_ambush_levels().is_empty()
 
 func get_ambush_levels() -> Array:
 	match journey_test:
 		&"first": return [1]
 		&"second": return [1, 2]
 		&"reposition": return [1, 2] if 2 in question_levels else [1]
+		&"exam", &"recurrence": return [1, 2, 4]
 	return []
 
 func get_subject() -> Subject:
@@ -262,7 +281,7 @@ func get_ambush_questions() -> Array[Question]:
 		questions = questions.filter(func (question: Question): return question.level in levels)
 	randomize()
 	questions.shuffle()
-	var chosen_ambush_questions = questions.slice(0, 4)
+	var chosen_ambush_questions = questions.slice(0, RECURRENCE_AMBUSH_SIZE if is_recurrence() else AMBUSH_SIZE)
 	for question: Question in chosen_ambush_questions:
 		question.finish_level_up()
 	return chosen_ambush_questions

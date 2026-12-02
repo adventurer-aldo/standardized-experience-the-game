@@ -1,0 +1,271 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/freestyle.gd" id="1_freestyle"]
+
+[ext_resource type="Theme" path="res://themes/mobile.tres" id="2_theme"]
+
+[ext_resource type="PackedScene" path="res://scenes/desktop_next/parts/subject_tile_next.tscn" id="3_tile"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/aurora.gd" id="4_aurora"]
+
+[ext_resource type="Texture2D" path="res://graphics/mobile/search.svg" id="7_search"]
+
+[ext_resource type="Script" path="res://addons/SmoothScroll/smooth_scroll_container.gd" id="8_smooth"]
+
+[ext_resource type="Script" path="res://addons/SmoothScroll/scroll_damper/expo_scroll_damper.gd" id="9_damper"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/stagger_in.gd" id="10_stagger"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/segment_pill.gd" id="11_pill"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/bump_on_text.gd" id="12_bump"]
+
+[ext_resource type="Material" path="res://materials/frosted.tres" id="90_frost"]
+
+[sub_resource type="Resource" id="Resource_wheel"]
+script = ExtResource("9_damper")
+
+[sub_resource type="Resource" id="Resource_drag"]
+script = ExtResource("9_damper")
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_grid"]
+content_margin_left = 56.0
+content_margin_top = 18.0
+content_margin_right = 56.0
+content_margin_bottom = 60.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hairline"]
+bg_color = Color(0.23529412, 0.23529412, 0.2627451, 0.16)
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_levels"]
+
+[node name="Freestyle" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_freestyle")
+subject_scene = ExtResource("3_tile")
+offset_left = 300.0
+
+[node name="Aurora" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_aurora")
+colors = Array[Color]([Color(0.1882353, 0.81960785, 0.34509805, 1), Color(0, 0.78039217, 0.74509805, 1), Color(1, 0.8392157, 0.039215688, 1), Color(0.039215688, 0.5176471, 1, 1)])
+strength = 0.26
+blob_scale = 0.5
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_grid")
+horizontal_scroll_mode = 0
+script = ExtResource("8_smooth")
+drag_over_controls = true
+wheel_scroll_damper = SubResource("Resource_wheel")
+dragging_scroll_damper = SubResource("Resource_drag")
+allow_horizontal_scroll = false
+offset_top = 186.0
+offset_bottom = -150.0
+
+[node name="SubjectsContainer" type="GridContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 26
+theme_override_constants/v_separation = 26
+columns = 5
+
+[node name="StaggerIn" type="Node" parent="Scroll"]
+script = ExtResource("10_stagger")
+target_path = NodePath("SubjectsContainer")
+step = 0.035
+from_scale = 0.82
+
+[node name="LargeTitle" type="Label" parent="."]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 52.0
+offset_right = 900.0
+offset_bottom = 134.0
+mouse_filter = 2
+theme_type_variation = &"LargeTitle"
+text = "Freestyle"
+
+[node name="Subtitle" type="Label" parent="."]
+layout_mode = 0
+offset_left = 58.0
+offset_top = 132.0
+offset_right = 900.0
+offset_bottom = 168.0
+mouse_filter = 2
+theme_type_variation = &"Footnote"
+text = "Pick a level in the dock, then click a subject to start."
+
+[node name="Search" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_right = 1.0
+offset_left = -620.0
+offset_top = 66.0
+offset_right = -56.0
+offset_bottom = 134.0
+grow_horizontal = 0
+theme_type_variation = &"SearchBox"
+anchor_left = 1.0
+
+[node name="Elements" type="HBoxContainer" parent="Search"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_right = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="SearchIcon" type="TextureRect" parent="Search/Elements"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("7_search")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SearchBar" type="LineEdit" parent="Search/Elements"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SearchField"
+placeholder_text = "Search subjects"
+clear_button_enabled = true
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="."]
+
+[node name="ColorRect" type="PanelContainer" parent="."]
+material = ExtResource("90_frost")
+layout_mode = 1
+anchors_preset = 7
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -600.0
+offset_top = -130.0
+offset_right = 600.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"Glass"
+anchor_left = 0.5
+
+[node name="Label" type="Label" parent="ColorRect"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Headline"
+text = "Choose a subject"
+text_overrun_behavior = 3
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(470, 0)
+
+[node name="Bump" type="Node" parent="ColorRect/Label"]
+script = ExtResource("12_bump")
+
+[node name="LevelsTrack" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -80.0
+offset_top = -118.0
+offset_right = 586.0
+offset_bottom = -42.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"Track"
+anchor_left = 0.5
+
+[node name="LevelsPill" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 100.0
+offset_bottom = 72.0
+mouse_filter = 2
+theme_type_variation = &"Pill"
+script = ExtResource("11_pill")
+buttons_path = NodePath("../Levels")
+
+[node name="Levels" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -76.0
+offset_top = -114.0
+offset_right = 582.0
+offset_bottom = -46.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 0
+anchor_left = 0.5
+
+[node name="PracticeButton" type="Button" parent="Levels"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_levels")
+text = "Practice"
+
+[node name="FirstButton" type="Button" parent="Levels"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_levels")
+text = "1st Test"
+
+[node name="SecondButton" type="Button" parent="Levels"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_levels")
+text = "2nd Test"
+
+[node name="ExamButton" type="Button" parent="Levels"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_levels")
+text = "Exam"
+
+[connection signal="pressed" from="Levels/PracticeButton" to="." method="change_level" binds= [0]]
+
+[connection signal="pressed" from="Levels/FirstButton" to="." method="change_level" binds= [1]]
+
+[connection signal="pressed" from="Levels/SecondButton" to="." method="change_level" binds= [2]]
+
+[connection signal="pressed" from="Levels/ExamButton" to="." method="change_level" binds= [4]]
+
+[connection signal="text_changed" from="Search/Elements/SearchBar" to="." method="_on_search_bar_text_changed"]

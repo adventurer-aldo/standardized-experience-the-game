@@ -16,7 +16,6 @@ const COLUMNS = [
 ]
 const COLUMN_OF_TEST = {&"mini_test_1": &"first", &"mini_test_2": &"second"}
 
-const BLUE = Color("0b57c3")
 const PASS_COLOR = Color("1f8a3b")
 const FAIL_COLOR = Color("c62828")
 const FADED = Color(0, 0, 0, 0.35)
@@ -86,7 +85,10 @@ func time_text() -> String:
 # LAYOUT
 # ==============================================================================
 func build() -> void:
-	var margin = UI.page(Vector4(16, 130, 16, 16) if Main.is_mobile() else Vector4(60, 70, 60, 20))
+	# On phones the page starts under the navigation bar and large title.
+	var page = Vector4(32, 250, 32, 40) if Main.is_mobile() else Vector4(60, 70, 60, 20)
+	if Main.is_desktop_next(): page = Vector4(56, 170, 56, 40)
+	var margin = UI.page(page)
 	add_child(margin)
 	move_child(margin, 0)
 	var root = UI.vbox(UI.GAP_S)
@@ -134,7 +136,8 @@ func build() -> void:
 
 	var scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# A phone is too narrow for every column: the sheet scrolls sideways there.
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if Main.is_mobile() else ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
 	sheet = GridContainer.new()
 	sheet.columns = COLUMNS.size()
@@ -205,7 +208,7 @@ func fill_sheet() -> void:
 	var columns = get_visible_columns(chairs)
 	sheet.columns = columns.size()
 	for col in columns:
-		sheet.add_child(make_cell(make_label(col.title, Color.WHITE), BLUE))
+		sheet.add_child(make_cell(make_label(col.title, Color.WHITE), UI.PRIMARY))
 	var row = 0
 	for chair in chairs:
 		var shade = Color("eef3fb") if row % 2 == 0 else Color("ffffff")

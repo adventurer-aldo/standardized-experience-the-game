@@ -21,6 +21,13 @@ focus_mode = 0
 tooltip_text = "Paste the image from the clipboard."
 text = "Paste Image"
 
+[node name="ChooseImage" type="Button" parent="ActionButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Pick an image from the media library."
+text = "Choose Image"
+
 [node name="AddLabel" type="Button" parent="ActionButtons"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -51,6 +58,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [connection signal="pressed" from="ActionButtons/GetImage" to="." method="_on_get_image_pressed"]
+[connection signal="pressed" from="ActionButtons/ChooseImage" to="." method="_on_choose_image_pressed"]
 [connection signal="pressed" from="ActionButtons/AddLabel" to="." method="_on_add_label_pressed"]
 [connection signal="pressed" from="ActionButtons/End" to="." method="_on_end_pressed"]
 [connection signal="pressed" from="ActionButtons/Undo" to="." method="_on_undo_pressed"]

@@ -51,6 +51,7 @@ static func categories() -> Array[Dictionary]:
 		{key = &"main_menu", label = "Main Menu", group = "Menus", kind = Kind.TRACK, multiple = false},
 		{key = &"freestyle", label = "Freestyle", group = "Menus", kind = Kind.TRACK, multiple = false},
 		{key = &"data_question", label = "Manipulate Questions", group = "Menus", kind = Kind.TRACK, multiple = false},
+		{key = &"sync", label = "Sync", group = "Menus", kind = Kind.TRACK, multiple = false},
 		{key = &"rush", label = "Default Rush", group = "Quiz", kind = Kind.RUSH, multiple = true},
 		{key = &"ambush", label = "Default Ambush", group = "Quiz", kind = Kind.AMBUSH, multiple = true},
 	]

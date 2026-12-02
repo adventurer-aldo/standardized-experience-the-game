@@ -188,10 +188,22 @@ func set_caret_offset(offset: int) -> void:
 func put_text(text: String, caret: int) -> void:
 	previous = text
 	busy = true
+	# A phone keyboard may be mid-word: drop that, or it types it in again on top of the new text.
+	if question_edit.has_ime_text(): question_edit.cancel_ime()
 	question_edit.text = text
 	busy = false
 	set_caret_offset(caret)
 	refresh_highlight()
+	sync_keyboard()
+
+## The on-screen keyboard keeps its own copy of the text it's editing; after the text is
+## rewritten here it must get the new one, or its next edit is applied to stale text.
+func sync_keyboard() -> void:
+	if !question_edit.has_focus() || !DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return
+	if !DisplayServer.virtual_keyboard_get_height() > 0: return
+	var caret = caret_offset()
+	DisplayServer.virtual_keyboard_show(question_edit.text, question_edit.get_global_rect(),
+		DisplayServer.KEYBOARD_TYPE_MULTILINE, -1, caret, caret)
 
 func refresh_highlight() -> void:
 	if highlighter != null: highlighter.clear_highlighting_cache()
@@ -346,7 +358,9 @@ func _on_question_input(event: InputEvent) -> void:
 	if !active || !(event is InputEventMouseButton && !event.pressed && event.button_index == MOUSE_BUTTON_LEFT): return
 	var at = caret_offset()
 	for k in gaps.size():
-		if gaps[k]["start"] <= at && at < gaps[k]["end"]:
+		# Right at a blank's start the caret is *before* it (where text can be typed, e.g. a
+		# question that opens with a blank), not in it.
+		if gaps[k]["start"] < at && at < gaps[k]["end"]:
 			focus_answer.call_deferred(k, at - gaps[k]["start"] - gaps[k]["pad"])
 			return
 

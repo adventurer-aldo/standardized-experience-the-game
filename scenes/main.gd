@@ -3,7 +3,6 @@ extends Panel
 @export var data_subject_scene: PackedScene
 @export var freestyle_scene: PackedScene
 @export var journey_scene: PackedScene
-const OPEN_ATTEMPT = preload("res://scenes/quiz/open_attempt.tscn")
 
 func _ready() -> void:
 	Soundtrack.play(&"main_menu", $BGM)
@@ -13,7 +12,8 @@ func _ready() -> void:
 
 ## Shows up on its own, under the illustration, when there's something to ask.
 func add_pop_quiz() -> void:
-	var pop = PopQuiz.make(OPEN_ATTEMPT)
+	# The phone has its own, larger, question sheet.
+	var pop = PopQuiz.make(load(Main.scene_path("open_attempt")))
 	if pop == null: return
 	# PopQuizSlot marks where it goes in each layout (PC or phone).
 	pop.set_anchors_preset(Control.PRESET_FULL_RECT)

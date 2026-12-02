@@ -198,8 +198,8 @@ func _process_drag_motion(event) -> void:
 	if _container.should_scroll_vertical():
 		drag_temp_data[1] += event.relative.y
 	
-	_remove_all_children_focus(_container)
 	_container.handle_content_dragging()
+	if not is_in_deadzone: _drop_focus_for_drag()
 
 
 ## Processes pan gesture events from [param event].
@@ -261,6 +261,16 @@ func _handle_scrollbar_touch(event: InputEventScreenTouch, vertical: bool) -> vo
 			v_scrollbar_dragging = false
 		else:
 			h_scrollbar_dragging = false
+
+
+## Once a drag really scrolls, a focused button or row inside lets go (so it doesn't look
+## pressed), but a text field being typed in keeps its focus: the keyboard stays up while
+## scrolling, as on iOS. (This used to walk the whole content on every motion event.)
+func _drop_focus_for_drag() -> void:
+	var focus: Control = _container.get_viewport().gui_get_focus_owner()
+	if focus == null or not _container.is_ancestor_of(focus): return
+	if focus is LineEdit or focus is TextEdit: return
+	focus.release_focus()
 
 
 ## Recursively removes focus from the specified [param node] and all its children.

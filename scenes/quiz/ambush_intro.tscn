@@ -1,0 +1,126 @@
+[gd_scene format=3 uid="uid://bqamubr14e7q4"]
+
+[ext_resource type="Script" uid="uid://dxeakran3dgah" path="res://scenes/quiz/ambush_intro.gd" id="1_script"]
+[ext_resource type="Script" path="res://scenes/quiz/brush_title.gd" id="2_brush"]
+[ext_resource type="Texture2D" uid="uid://dnrrbnqukhnpe" path="res://graphics/bloodsplatter_0.png" id="3_splat0"]
+[ext_resource type="Texture2D" uid="uid://dg3v0i56quamo" path="res://graphics/bloodsplatter_1.png" id="4_splat1"]
+[ext_resource type="Texture2D" uid="uid://dptun32pehbr5" path="res://graphics/bloodsplatter_2.png" id="5_splat2"]
+[ext_resource type="AudioStream" uid="uid://bev2np3fget73" path="res://audio/sfx/087-Action02.ogg" id="7_splat_sfx"]
+[ext_resource type="AudioStream" uid="uid://bneaus7ls1da4" path="res://audio/sfx/CueSheet_SE_System_0000002A.hca.ogg" id="8_title_sfx"]
+
+[sub_resource type="Gradient" id="Gradient_dim"]
+offsets = PackedFloat32Array(0, 0.42, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.78)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_dim"]
+gradient = SubResource("Gradient_dim")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1.05, 0.5)
+
+[node name="AmbushIntro" type="Control" unique_id=38518536]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Dim" type="TextureRect" parent="." unique_id=211455151]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_dim")
+expand_mode = 1
+
+[node name="Splatters" type="Control" parent="." unique_id=2050889418]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Splat0" type="TextureRect" parent="Splatters" unique_id=815498407]
+visible = false
+layout_mode = 0
+offset_right = 512.0
+offset_bottom = 512.0
+mouse_filter = 2
+texture = ExtResource("3_splat0")
+expand_mode = 1
+
+[node name="Splat1" type="TextureRect" parent="Splatters" unique_id=766432848]
+visible = false
+layout_mode = 0
+offset_right = 512.0
+offset_bottom = 512.0
+mouse_filter = 2
+texture = ExtResource("4_splat1")
+expand_mode = 1
+
+[node name="Splat2" type="TextureRect" parent="Splatters" unique_id=1974542224]
+visible = false
+layout_mode = 0
+offset_right = 512.0
+offset_bottom = 512.0
+mouse_filter = 2
+texture = ExtResource("5_splat2")
+expand_mode = 1
+
+[node name="Splat3" type="TextureRect" parent="Splatters" unique_id=277774409]
+visible = false
+layout_mode = 0
+offset_right = 512.0
+offset_bottom = 512.0
+mouse_filter = 2
+texture = ExtResource("3_splat0")
+expand_mode = 1
+
+[node name="Splat4" type="TextureRect" parent="Splatters" unique_id=1286221084]
+visible = false
+layout_mode = 0
+offset_right = 512.0
+offset_bottom = 512.0
+mouse_filter = 2
+texture = ExtResource("4_splat1")
+expand_mode = 1
+
+[node name="Splat5" type="TextureRect" parent="Splatters" unique_id=2022421927]
+visible = false
+layout_mode = 0
+offset_right = 512.0
+offset_bottom = 512.0
+mouse_filter = 2
+texture = ExtResource("5_splat2")
+expand_mode = 1
+
+[node name="Title" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = -0.06
+mouse_filter = 2
+script = ExtResource("2_brush")
+
+[node name="SplatSFX" type="AudioStreamPlayer" parent="." unique_id=208252506]
+stream = ExtResource("7_splat_sfx")
+max_polyphony = 4
+
+[node name="TitleSFX" type="AudioStreamPlayer" parent="." unique_id=1647524120]
+stream = ExtResource("8_title_sfx")

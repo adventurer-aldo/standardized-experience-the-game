@@ -44,6 +44,21 @@ extends Resource
 @export var hide_quiz_fields:= false
 ## The soundtrack to play (a path from Soundtrack.list_available()); "" = the default one.
 @export var soundtrack_path:= ""
+## Light or dark look (see Appearance): 0 match the device, 1 light, 2 dark, 3 by the clock.
+@export var appearance:= 0
+## By the clock: dark from this hour PM until this hour AM (6 = 6 pm to 6 am).
+@export_range(1, 11) var dark_hour:= 6
+## Quiz events, by quiz level (0 Practice … 6 Extraordinary, see Soundtrack.QUIZ_LEVELS).
+## Levels whose quizzes may get an ambush (Extraordinary never does).
+@export var ambush_levels: Array = [0, 1, 2, 3, 5]
+## Levels whose open questions show next-word hints.
+@export var hint_levels: Array = [0, 3]
+## Panic (stop typing too long and it hands itself in): the Exam after 7-10 minutes,
+## the Recurrence Exam once its ambush time comes.
+@export var panic_exam:= true
+@export var panic_recurrence:= true
+## The old ambush intro (banner sliding across) instead of the ink one.
+@export var legacy_ambush:= false
 ## Words that count as the same in every subject: groups like ["da", "de", "do"].
 ## A word can be in more than one group (a warning shows when editing).
 @export var synonym_groups: Array = []

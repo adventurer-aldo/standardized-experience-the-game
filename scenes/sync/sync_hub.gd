@@ -24,6 +24,10 @@ var cloud_fetched:= false
 func _ready() -> void:
 	Main.wipe_out()
 	build()
+	var music = AudioStreamPlayer.new()
+	music.name = "BGM"
+	add_child(music)
+	Soundtrack.play(&"sync", music)
 	fill_local()
 	fill_cloud()
 
@@ -49,6 +53,8 @@ func build() -> void:
 	server_picker.add_item("Cloud")
 	server_picker.add_item("Local dev (localhost:5173)")
 	server_picker.custom_minimum_size.y = 36
+	# Phones: size it to the chosen server, not the longest name, so the bar fits.
+	server_picker.fit_to_longest_item = !Main.is_mobile()
 	server_picker.item_selected.connect(func (i):
 		base = CLOUD if i == 0 else LOCAL_DEV
 		cloud_fetched = false
@@ -56,7 +62,8 @@ func build() -> void:
 	bar.add_child(server_picker)
 
 	var columns = BoxContainer.new()
-	columns.vertical = Main.is_mobile()
+	# Phones stack the two sides; Desktop Next keeps them side by side.
+	columns.vertical = Main.is_mobile() && !Main.is_desktop_next()
 	columns.add_theme_constant_override("separation", UI.GAP)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(columns)
@@ -113,6 +120,7 @@ func add_item(list: VBoxContainer, id: int, text: String, detail: String) -> voi
 	var check = CheckBox.new()
 	check.text = "%s  ·  %s" % [text, detail]
 	check.set_meta("id", id)
+	if Main.is_mobile(): check.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	check.add_theme_color_override("font_color", UI.INK)
 	check.add_theme_color_override("font_hover_color", UI.PRIMARY)
 	check.add_theme_color_override("font_pressed_color", UI.INK)

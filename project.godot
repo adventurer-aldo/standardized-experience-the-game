@@ -22,6 +22,7 @@ run/max_fps=60
 run/low_processor_mode=true
 boot_splash/bg_color=Color(0, 0, 0, 1)
 config/icon="uid://f2aenno25oro"
+run/main_scene.mobile="res://scenes/mobile/intro_mobile.tscn"
 
 [autoload]
 

@@ -80,6 +80,12 @@ func _on_get_image_pressed() -> void:
 	if DisplayServer.clipboard_has_image():
 		$Canvas.texture = ImageTexture.create_from_image(DisplayServer.clipboard_get_image())
 
+## The image from the media library (phones rarely have one in the clipboard).
+func _on_choose_image_pressed() -> void:
+	MediaPicker.open(self, 0, ["image"], func (media_id: int):
+		var texture = Question.load_first_image(media_id)
+		if texture != null: $Canvas.texture = texture, "Label Image")
+
 func get_texture() -> Texture2D:
 	return $Canvas.texture
 

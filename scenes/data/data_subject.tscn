@@ -316,3 +316,4 @@ subject_packed_scene = ExtResource("2_8o7ef")
 [connection signal="pressed" from="CreateSubject" to="." method="_on_create_subject_pressed"]
 [connection signal="text_changed" from="Interface/Search/Elements/SearchBar" to="." method="_on_search_bar_text_changed"]
 [connection signal="subject_was_focused" from="Interface/GradientMask/SubjectsScroll/SubjectsContainer" to="." method="_on_subjects_container_subject_was_focused"]
+[connection signal="pressed" from="Interface/NewSubject/Back" to="Slides" method="play_backwards" binds= ["slide_out"]]

@@ -24,6 +24,8 @@ const SELECTION = Color(0.33, 0.48, 0.82, 0.3)
 const HINT_ALPHA = 0.28
 ## The pen is see-through so it never hides the text behind it.
 const PEN_OPACITY = 0.35
+## false hides the 2D pen, for when something else shows it (the 3D desk's pen).
+var show_pen:= true
 ## TextEdit colors made invisible: the overlay draws instead.
 const HIDDEN_COLORS = ["font_color", "font_readonly_color", "font_selected_color", "caret_color",
 	"selection_color", "current_line_color", "word_highlighted_color", "font_placeholder_color",
@@ -392,7 +394,7 @@ func _draw() -> void:
 	for c in chars: draw_char_ink(c, INF if c["complete"] else c["done"] - c["travel_len"], ink_color)
 	for ghost in ghosts: draw_ghost(ghost)
 	draw_caret()
-	if pen_alpha > 0.01:
+	if show_pen && pen_alpha > 0.01:
 		var tip = pen_pos - (Vector2.ZERO if pen_down else Vector2(0, 5.0 * px))
 		if idle > IDLE_BOB:
 			# Starts from rest and eases in, so the bob has no jump.

@@ -3,8 +3,8 @@ extends Control
 ## Dev-only tool: run this scene directly (F6) to build a Soundtrack and save it into the
 ## project (res://) or the user's soundtrack folder (user://soundtracks). Either way the music
 ## is baked into the file. Always a .res. Any saved soundtrack can be opened again for editing.
-## Nothing in the game links here. The UI is generated from Soundtrack.categories(), so a new
-## category shows up without touching this file.
+## Nothing in the game links here. The layout is in the scene; the list repeats its Templates for
+## each of Soundtrack.categories(), so a new category shows up without touching this file.
 
 ## Folders scanned for music files.
 const MUSIC_DIRS = ["res://audio/tracks"]
@@ -13,33 +13,20 @@ const FIELD_LABELS = {"stream": "Track", "might": "Might", "rush": "Rush",
 ## Fields where "nothing picked" means "use the soundtrack's default" rather than silence.
 const DEFAULTABLE = ["rush", "ambush_prelude", "ambush"]
 
-## Where a soundtrack can be saved: label, folder, extension.
+## Where a soundtrack can be saved, in the order of TargetPicker's items: folder, extension.
 const TARGETS = [
-	{label = "Project (res://)", dir = "res://", ext = "res"},
-	{label = "User soundtracks (user://soundtracks)", dir = "user://soundtracks/", ext = "res"},
-	{label = "User folder (user://)", dir = "user://", ext = "res"},
+	{dir = "res://", ext = "res"},
+	{dir = "user://soundtracks/", ext = "res"},
+	{dir = "user://", ext = "res"},
 ]
+const BAR = "Margin/Root/Bar/"
 
 var soundtrack: Soundtrack
 var music_files: PackedStringArray = []
-var target_picker: OptionButton
-var file_edit: LineEdit
-var open_picker: OptionButton
-var file_warning: Label
-var pause_button: Button
-var overwrite_dialog: ConfirmationDialog
-var name_edit: LineEdit
-var status: Label
-var list: VBoxContainer
-var preview: AudioStreamPlayer
 
 func _ready() -> void:
 	Main.wipe_out()
 	music_files = scan_music()
-	preview = AudioStreamPlayer.new()
-	add_child(preview)
-	build_shell()
-	file_edit.text = "default_soundtrack"
 	list_saved()
 	check_file_name()
 	load_soundtrack()
@@ -55,122 +42,73 @@ func scan_music() -> PackedStringArray:
 	return found
 
 # ==============================================================================
-# LAYOUT
+# LAYOUT — the bar and list live in the scene; categories, tracks and fields are copies of the
+# hidden nodes under Templates, one per entry in Soundtrack.categories().
 # ==============================================================================
-func build_shell() -> void:
-	var bg = ColorRect.new()
-	bg.color = Color("1e2430")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var margin = MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 16)
-	add_child(margin)
-	var root = VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
-	margin.add_child(root)
+func _on_name_changed(text: String) -> void:
+	soundtrack.name = text
 
-	var bar = HBoxContainer.new()
-	root.add_child(bar)
-	bar.add_child(make_label("Name"))
-	name_edit = LineEdit.new()
-	name_edit.custom_minimum_size.x = 220
-	name_edit.text_changed.connect(func (t): soundtrack.name = t)
-	bar.add_child(name_edit)
-	target_picker = OptionButton.new()
-	for target in TARGETS: target_picker.add_item(target.label)
-	target_picker.item_selected.connect(func (_i):
-		check_file_name()
-		list_saved())
-	bar.add_child(target_picker)
-	open_picker = OptionButton.new()
-	open_picker.tooltip_text = "Open a soundtrack saved there"
-	open_picker.item_selected.connect(func (i):
-		if i == 0: return
-		file_edit.text = open_picker.get_item_text(i)
-		check_file_name()
-		load_soundtrack())
-	bar.add_child(open_picker)
-	bar.add_child(make_label("File name"))
-	file_edit = LineEdit.new()
-	file_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	file_edit.placeholder_text = "default_soundtrack"
-	file_edit.text_changed.connect(func (_t): check_file_name())
-	bar.add_child(file_edit)
-	bar.add_child(make_button("Load", load_soundtrack))
-	bar.add_child(make_button("Save", save_soundtrack))
-	pause_button = make_button("❚❚ Pause", toggle_pause)
-	bar.add_child(pause_button)
-	bar.add_child(make_button("■ Stop", stop_preview))
+func _on_target_selected(_index: int) -> void:
+	check_file_name()
+	list_saved()
 
-	file_warning = make_label("")
-	file_warning.modulate = Color("ffcc66")
-	root.add_child(file_warning)
-	status = make_label("")
-	status.modulate = Color("9fd3ff")
-	root.add_child(status)
+func _on_open_selected(index: int) -> void:
+	if index == 0: return
+	$Margin/Root/Bar/FileEdit.text = $Margin/Root/Bar/OpenPicker.get_item_text(index)
+	check_file_name()
+	load_soundtrack()
 
-	var scroll = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	list = VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
-	scroll.add_child(list)
+func _on_file_name_changed(_text: String) -> void:
+	check_file_name()
+
+func template(node_name: String) -> Control:
+	var copy: Control = $Templates.get_node(node_name).duplicate()
+	copy.show()
+	return copy
 
 func rebuild() -> void:
-	for child in list.get_children():
+	for child in $Margin/Root/Scroll/List.get_children():
 		child.queue_free()
-	name_edit.text = soundtrack.name
+	$Margin/Root/Bar/NameEdit.text = soundtrack.name
 	var group = ""
 	for category in Soundtrack.categories():
 		if category.group != group:
 			group = category.group
-			var header = make_label(group)
-			header.add_theme_font_size_override("font_size", 26)
-			header.modulate = Color("ffb600")
-			list.add_child(header)
-		list.add_child(build_category(category))
+			var header: Label = template("GroupHeader")
+			header.text = group
+			$Margin/Root/Scroll/List.add_child(header)
+		$Margin/Root/Scroll/List.add_child(build_category(category))
 
 func build_category(category: Dictionary) -> Control:
-	var panel = PanelContainer.new()
-	var box = VBoxContainer.new()
-	panel.add_child(box)
-	var head = HBoxContainer.new()
-	box.add_child(head)
-	var title = make_label(category.label)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
+	var panel = template("Category")
+	var box: VBoxContainer = panel.get_node("Box")
+	box.get_node("Head/Title").text = category.label
 	var key: StringName = category.key
 	if !soundtrack.slots.has(key):
 		soundtrack.slots[key] = []
 	var tracks: Array = soundtrack.slots[key]
-	if category.multiple || tracks.is_empty():
-		head.add_child(make_button("+ Add track", func ():
-			tracks.push_back(SoundtrackTrack.new())
-			rebuild()
-		))
+	var add: Button = box.get_node("Head/Add")
+	add.visible = category.multiple || tracks.is_empty()
+	add.pressed.connect(func ():
+		tracks.push_back(SoundtrackTrack.new())
+		rebuild())
+	box.get_node("Silent").visible = tracks.is_empty()
 	for track in tracks:
 		box.add_child(build_track(category, tracks, track))
-	if tracks.is_empty():
-		var hint = make_label("Silent.")
-		hint.modulate.a = 0.5
-		box.add_child(hint)
 	return panel
 
 func build_track(category: Dictionary, tracks: Array, track: SoundtrackTrack) -> Control:
-	var row = HFlowContainer.new()
+	var row = template("Track")
+	var remove: Button = row.get_node("Remove")
+	remove.pressed.connect(func ():
+		tracks.erase(track)
+		rebuild())
 	var pickers = {}
 	for field in Soundtrack.KIND_FIELDS[category.kind]:
-		var cell = HBoxContainer.new()
-		cell.add_child(make_label(FIELD_LABELS[field]))
-		var picker = OptionButton.new()
-		picker.custom_minimum_size.x = 260
-		picker.clip_text = true
-		var empty_text = "(default)" if field in DEFAULTABLE else "(none)"
-		picker.add_item(empty_text)
+		var cell = template("Field")
+		cell.get_node("Label").text = FIELD_LABELS[field]
+		var picker: OptionButton = cell.get_node("Picker")
+		picker.add_item("(default)" if field in DEFAULTABLE else "(none)")
 		for file in music_files:
 			picker.add_item(file.get_file().get_basename())
 		select_current(picker, track.get(field))
@@ -178,24 +116,20 @@ func build_track(category: Dictionary, tracks: Array, track: SoundtrackTrack) ->
 			set_field(track, field, i)
 			autofill(category, track, field)
 			for other in pickers:
-				select_current(pickers[other], track.get(other))
-		)
+				select_current(pickers[other], track.get(other)))
 		pickers[field] = picker
-		cell.add_child(picker)
-		cell.add_child(make_button("▶", func ():
-			var stream = track.get(field)
-			if stream != null:
-				preview.stream = stream
-				preview.stream_paused = false
-				pause_button.text = "❚❚ Pause"
-				preview.play()
-		))
+		cell.get_node("Play").pressed.connect(func (): preview(track.get(field)))
 		row.add_child(cell)
-	row.add_child(make_button("✕", func ():
-		tracks.erase(track)
-		rebuild()
-	))
+	# The ✕ stays last.
+	row.move_child(remove, -1)
 	return row
+
+func preview(stream: AudioStream) -> void:
+	if stream == null: return
+	$Preview.stream = stream
+	$Preview.stream_paused = false
+	$Margin/Root/Bar/Pause.text = "❚❚ Pause"
+	$Preview.play()
 
 func select_current(picker: OptionButton, stream: AudioStream) -> void:
 	var index = 0
@@ -228,6 +162,7 @@ func autofill(category: Dictionary, track: SoundtrackTrack, changed: String) -> 
 # ==============================================================================
 ## Fills the "Open…" list with the soundtracks saved in the picked place.
 func list_saved() -> void:
+	var open_picker: OptionButton = $Margin/Root/Bar/OpenPicker
 	open_picker.clear()
 	open_picker.add_item("Open…")
 	var dir = get_target().dir
@@ -239,16 +174,17 @@ func list_saved() -> void:
 	open_picker.select(0)
 
 func get_target() -> Dictionary:
-	return TARGETS[target_picker.selected]
+	return TARGETS[$Margin/Root/Bar/TargetPicker.selected]
 
 ## Full path for the typed file name in the picked place ("" if no name).
 func get_path_for_name() -> String:
-	var file_name = file_edit.text.strip_edges().get_basename().validate_filename()
+	var file_name = $Margin/Root/Bar/FileEdit.text.strip_edges().get_basename().validate_filename()
 	if file_name.is_empty(): return ""
 	return "%s%s.%s" % [get_target().dir, file_name, get_target().ext]
 
 func check_file_name() -> void:
 	var path = get_path_for_name()
+	var file_warning: Label = $Margin/Root/FileWarning
 	if path.is_empty():
 		file_warning.text = "Type a file name."
 	elif ResourceLoader.exists(path) || FileAccess.file_exists(path):
@@ -281,13 +217,12 @@ func save_soundtrack() -> void:
 		write(path)
 
 func ask_overwrite(path: String) -> void:
-	if overwrite_dialog == null:
-		overwrite_dialog = ConfirmationDialog.new()
-		add_child(overwrite_dialog)
-		overwrite_dialog.confirmed.connect(func (): write(overwrite_dialog.get_meta("path")))
-	overwrite_dialog.set_meta("path", path)
-	overwrite_dialog.dialog_text = "%s already exists. Overwrite it?" % path
-	overwrite_dialog.popup_centered()
+	$OverwriteDialog.set_meta("path", path)
+	$OverwriteDialog.dialog_text = "%s already exists. Overwrite it?" % path
+	$OverwriteDialog.popup_centered()
+
+func _on_overwrite_confirmed() -> void:
+	write($OverwriteDialog.get_meta("path"))
 
 func write(path: String) -> void:
 	prune()
@@ -299,14 +234,14 @@ func write(path: String) -> void:
 	rebuild()
 
 func toggle_pause() -> void:
-	if preview.stream == null: return
-	preview.stream_paused = !preview.stream_paused
-	pause_button.text = "▶ Resume" if preview.stream_paused else "❚❚ Pause"
+	if $Preview.stream == null: return
+	$Preview.stream_paused = !$Preview.stream_paused
+	$Margin/Root/Bar/Pause.text = "▶ Resume" if $Preview.stream_paused else "❚❚ Pause"
 
 func stop_preview() -> void:
-	preview.stop()
-	preview.stream_paused = false
-	pause_button.text = "❚❚ Pause"
+	$Preview.stop()
+	$Preview.stream_paused = false
+	$Margin/Root/Bar/Pause.text = "❚❚ Pause"
 
 ## Drops empty tracks and slots so saved files stay tidy.
 func prune() -> void:
@@ -319,16 +254,5 @@ func prune() -> void:
 # HELPERS
 # ==============================================================================
 func say(text: String) -> void:
-	status.text = text
+	$Margin/Root/Status.text = text
 	print("[SoundtrackEditor] ", text)
-
-func make_label(text: String) -> Label:
-	var label = Label.new()
-	label.text = text
-	return label
-
-func make_button(text: String, callback: Callable) -> Button:
-	var button = Button.new()
-	button.text = text
-	button.pressed.connect(callback)
-	return button

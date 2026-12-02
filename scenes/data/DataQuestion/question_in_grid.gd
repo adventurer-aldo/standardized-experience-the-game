@@ -19,6 +19,8 @@ func set_is_parent(on: bool) -> void:
 ## Look of the question's level (see LevelStyle).
 func set_difficulty(level: int) -> void:
 	LevelStyle.apply(self, level)
+	var regal = get_node_or_null("Regal")
+	if regal != null: regal.tier = level
 
 ## Shown until the question file has loaded.
 func set_placeholder() -> void:
@@ -37,6 +39,9 @@ func set_id(to: int):
 
 func set_level(to: int) -> void:
 	$Buttons/Level.text = "Lv. " + str(to)
+	# Its ornaments grow with its experience (see RegalFrame).
+	var regal = get_node_or_null("Regal")
+	if regal != null: regal.experience = to
 
 func _on_parent_pressed() -> void:
 	parent_pressed.emit(id)

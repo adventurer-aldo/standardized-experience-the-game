@@ -20,6 +20,13 @@ extends Resource
 ## Local only for now.
 @export var synonym_groups: Array = []
 
+## Its look: a built-in icon (res:// path; "" = the default), or an image of its own from the
+## media library (icon_mediaset_id), and a base color (fully transparent = picked for it).
+## Local only for now.
+@export var icon_path:= ""
+@export var icon_mediaset_id:= 0
+@export var color:= Color(0, 0, 0, 0)
+
 @export_category("Experience")
 @export var level:= 0
 @export var experience:= 0.0
@@ -35,6 +42,17 @@ func get_dictionary() -> Dictionary:
 	for element in elements:
 		res[element] = get(element)
 	return res
+
+## The icon chosen for it, or null for the default.
+func get_icon() -> Texture2D:
+	if icon_mediaset_id > 0:
+		var image = Question.load_first_image(icon_mediaset_id)
+		if image != null: return image
+	if !icon_path.is_empty() && ResourceLoader.exists(icon_path): return load(icon_path)
+	return null
+
+func has_color() -> bool:
+	return color.a > 0.0
 
 func get_dir_path() -> String:
 	return "user://subjects/" + str(id).lpad(10, '0')

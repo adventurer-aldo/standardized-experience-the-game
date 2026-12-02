@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/data/DataQuestion/OpensChoice/opens.gd" id="1_opens"]
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/answer_row_mobile.tscn" id="2_row"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/circle_plus.svg" id="3_plus"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/press_feedback.gd" id="4_press"]
+
+[sub_resource type="InputEventKey" id="InputEventKey_add1"]
+device = -1
+ctrl_pressed = true
+keycode = 43
+
+[sub_resource type="InputEventKey" id="InputEventKey_add2"]
+device = -1
+ctrl_pressed = true
+keycode = 61
+
+[sub_resource type="Shortcut" id="Shortcut_add"]
+events = [SubResource("InputEventKey_add1"), SubResource("InputEventKey_add2")]
+
+[node name="Opens" type="VBoxContainer"]
+theme_override_constants/separation = 6
+script = ExtResource("1_opens")
+row_scene = ExtResource("2_row")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 18
+
+[node name="AddAnswer" type="Button" parent="." node_paths=PackedStringArray("shortcut_context")]
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+tooltip_text = "Add an answer"
+theme_type_variation = &"InsertRow"
+shortcut_context = NodePath("..")
+shortcut = SubResource("Shortcut_add")
+text = "Add answer"
+icon = ExtResource("3_plus")
+
+[node name="PressFeedback" type="Node" parent="AddAnswer"]
+script = ExtResource("4_press")
+
+[node name="HTTPRequest" type="HTTPRequest" parent="."]
+
+[connection signal="pressed" from="AddAnswer" to="." method="_on_add_answer_pressed"]

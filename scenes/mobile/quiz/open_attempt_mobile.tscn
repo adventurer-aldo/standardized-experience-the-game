@@ -1,0 +1,174 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/quiz/open_attempt.gd" id="1_attempt"]
+[ext_resource type="Texture2D" path="res://graphics/quiz/tick.png" id="2_tick"]
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/question_editor_mobile.tscn" id="3_editor"]
+[ext_resource type="FontFile" path="res://fonts/timesbi.ttf" id="4_timesbi"]
+[ext_resource type="Texture2D" path="res://graphics/quiz/cross.png" id="5_cross"]
+[ext_resource type="FontFile" path="res://fonts/times.ttf" id="6_times"]
+[ext_resource type="Script" path="res://scenes/quiz/open_attempt_row.gd" id="7_row"]
+[ext_resource type="FontFile" path="res://fonts/Allison-Regular.ttf" id="8_hand"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_number"]
+font = ExtResource("4_timesbi")
+font_size = 30
+font_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_number"]
+bg_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 8
+
+[sub_resource type="LabelSettings" id="LabelSettings_question"]
+font = ExtResource("6_times")
+font_size = 31
+font_color = Color(0, 0, 0, 1)
+line_spacing = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxTexture_line"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+draw_center = false
+border_width_bottom = 3
+border_color = Color(0.23529412, 0.23529412, 0.2627451, 0.22)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxTexture_line_rtl"]
+content_margin_left = 8.0
+content_margin_top = 10.0
+content_margin_bottom = 6.0
+draw_center = false
+border_width_bottom = 3
+border_color = Color(0.23529412, 0.23529412, 0.2627451, 0.22)
+
+[node name="Attempt" type="VBoxContainer"]
+offset_right = 620.0
+focus_mode = 1
+theme_override_constants/separation = 8
+script = ExtResource("1_attempt")
+edit_shortcut = ExtResource("3_editor")
+
+[node name="Image" type="TextureRect" parent="."]
+custom_maximum_size = Vector2(-1, 620)
+layout_mode = 2
+expand_mode = 5
+stretch_mode = 5
+
+[node name="Correction" type="Control" parent="."]
+layout_mode = 2
+
+[node name="Tick" type="TextureRect" parent="Correction"]
+visible = false
+layout_mode = 0
+offset_left = 470.0
+offset_top = -8.0
+offset_right = 580.0
+offset_bottom = 80.0
+texture = ExtResource("2_tick")
+expand_mode = 1
+
+[node name="Cross" type="TextureRect" parent="Correction"]
+visible = false
+layout_mode = 0
+offset_left = 466.0
+offset_top = -6.0
+offset_right = 576.0
+offset_bottom = 82.0
+texture = ExtResource("5_cross")
+expand_mode = 1
+
+[node name="ID" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Number" type="Label" parent="ID"]
+custom_minimum_size = Vector2(52, 44)
+layout_mode = 2
+size_flags_vertical = 0
+text = "1. "
+label_settings = SubResource("LabelSettings_number")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Panel" type="Panel" parent="ID/Number"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_number")
+
+[node name="Description" type="Label" parent="ID"]
+custom_minimum_size = Vector2(2, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+text = "test"
+label_settings = SubResource("LabelSettings_question")
+autowrap_mode = 3
+
+[node name="Attempt" type="MarginContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_right = 6
+script = ExtResource("7_row")
+
+[node name="Text" type="TextEdit" parent="Attempt"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/caret_color = Color(0, 0.47843137, 1, 1)
+theme_override_colors/font_color = Color(0, 0, 0.16470589, 1)
+theme_override_colors/word_highlighted_color = Color(0, 0.47843137, 1, 0.25)
+theme_override_constants/caret_width = 4
+theme_override_fonts/font = ExtResource("8_hand")
+theme_override_font_sizes/font_size = 56
+theme_override_styles/normal = SubResource("StyleBoxTexture_line")
+theme_override_styles/focus = SubResource("StyleBoxTexture_line")
+theme_override_styles/read_only = SubResource("StyleBoxTexture_line")
+placeholder_text = "Write your answer…"
+context_menu_enabled = false
+shortcut_keys_enabled = false
+middle_mouse_paste_enabled = false
+wrap_mode = 1
+scroll_smooth = true
+scroll_fit_content_height = true
+caret_blink = true
+caret_multiple = false
+
+[node name="RTL" type="RichTextLabel" parent="Attempt"]
+clip_contents = false
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_override_constants/line_separation = 6
+theme_override_fonts/normal_font = ExtResource("8_hand")
+theme_override_font_sizes/normal_font_size = 56
+theme_override_font_sizes/bold_font_size = 56
+theme_override_font_sizes/bold_italics_font_size = 56
+theme_override_font_sizes/italics_font_size = 56
+theme_override_font_sizes/mono_font_size = 56
+theme_override_styles/normal = SubResource("StyleBoxTexture_line_rtl")
+theme_override_styles/focus = SubResource("StyleBoxTexture_line_rtl")
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="Edit" type="Button" parent="."]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+theme_type_variation = &"TintedButton"
+theme_override_font_sizes/font_size = 26
+text = "Edit question"
+
+[connection signal="text_has_changed" from="Attempt" to="." method="a_text_has_changed"]
+[connection signal="text_changed" from="Attempt/Text" to="Attempt" method="_on_text_text_changed"]
+[connection signal="pressed" from="Edit" to="." method="edit"]

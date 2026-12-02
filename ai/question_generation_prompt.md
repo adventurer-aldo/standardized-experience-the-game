@@ -3,7 +3,7 @@
 Attached to this message you'll find:
 - **Slides** (pptx/pdf) for one or more lectures. These are the only source of content.
 - **`question_importer.gd`**: the general importer already in my project. Don't change it. It can also edit and delete existing questions, but **only when I explicitly ask for it in this prompt** (see "Editing existing questions", "Deleting existing questions" and "Re-parenting existing questions" below). Each is its own switch: edit only if I mention editing, delete only if I mention deleting, re-parent only if I mention parents or re-parenting. Otherwise every file you write only creates new questions.
-- **`questions_export.txt`**: every question already in my app for this subject, one per line, as `id | level | parents | tags | question | answer items (" ; ") with alternatives (" / ")`. I generate it with `QuestionImporter.export_compact(<subject id>)`. It's your only view of what I've already imported. Use it to avoid duplicates, to pick existing parents by id and to read existing levels. An older export without the `level` column has no levels: say so if I asked you to infer levels from existing questions.
+- **`questions_export.txt`**: every question already in my app for this subject, one per line, as `id | level | parents | tags | question | answer items (" ; ") with alternatives (" / ") | type [params]`. I generate it with `QuestionImporter.export_compact(<subject id>)`. It's your only view of what I've already imported. Use it to avoid duplicates, to pick existing parents by id and to read existing levels and types. The answer column also holds each type's data (its `# answer:` header line says how: wrong options as `✗ text`, match pairs as `A = B`, table rows with open cells in `[ ]`, schema links as `parent > child`, `{_}` in a question is a gap blank). An older export without the `level` column has no levels: say so if I asked you to infer levels from existing questions. An older export without the last `type` column has only Open questions.
 - **Optional: a schedule** (quiz dates and the topics each test covers), only when I ask for levels to be inferred from it.
 
 ## Step 0: confirm the setup (before any work)
@@ -13,6 +13,7 @@ Before reading the slides closely, reply with a summary of at most 6 lines and a
 ```
 Subject <id>, <N> deck(s)
 Levels: default 1 | fixed <1/2/4> | inferred from existing questions | inferred from schedule
+Types: all where relevant | open only | <the ones I named>
 Edit: ON/OFF   Delete: ON/OFF   Re-parent: ON/OFF (OFF = suggestions only)
 Proceed? YES / NO
 ```
@@ -23,7 +24,7 @@ Proceed? YES / NO
 
 ## Goal
 
-Turn **every statement** in the slides into open questions that I'll drill with spaced repetition. Don't guess what the teacher will ask. Cover everything, because a fact without a question is a fact I won't learn. Coverage comes first and then quality. The number of questions isn't a concern.
+Turn **every statement** in the slides into questions that I'll drill with spaced repetition. Most are Open questions; the other types (see "Question types and parameters") are used where the content has that shape. Don't guess what the teacher will ask. Cover everything, because a fact without a question is a fact I won't learn. Coverage comes first and then quality. The number of questions isn't a concern.
 
 ## Output
 
@@ -31,7 +32,7 @@ Return **one new file** containing **only the lectures from this chat**, one sec
 
 ```gdscript
 extends QuestionImporter
-## Subject 17 (Fisiologia 2): <lectures in this file>, <N> open questions.
+## Subject 17 (Fisiologia 2): <lectures in this file>, <N> questions.
 
 const SUBJECT_ID := 17
 const BASE_TAGS := []
@@ -54,6 +55,10 @@ const SECTIONS := [
 				"p": [164]},
 			{"key": "ic002", "q": "Outra pergunta?",
 				"a": [["Resposta"]],
+				"p": ["ic001"]},
+			{"key": "ic003", "q": "Associa cada fármaco à sua classe na insuficiência cardíaca?",
+				"type": "match", "params": ["shuffle"],
+				"pairs": [[["Furosemida"], ["Diurético de ansa"]], [["Espironolactona"], ["Antagonista de aldosterona"]]],
 				"p": ["ic001"]}
 		]
 	}
@@ -66,7 +71,8 @@ Format rules:
 - **Answers (`a`).** Write **one inner array per required answer item**, so a list question with 4 items has 4 inner arrays. Each inner array holds the **accepted alternatives** for that item, and the first one is the main answer.
 - **Parents (`p`).** A **String** parent is a key from this file, from any section, and must appear **earlier** in the file. An **int** parent is the id of a question already in the app, taken from `questions_export.txt`. Use an int for anything imported in an earlier chat.
 - **Syntax.** The file must be valid GDScript literal syntax: double quotes, no trailing commas, no comments inside the array.
-- **Type.** Every question is an open question. No other types exist in the app yet.
+- **Type.** A question without `"type"` is an Open question, exactly as before. Other types and the optional `"params"` are described in "Question types and parameters". Every question still needs `key` and `q`; `a` is required only for Open and Choice.
+- **No unknown fields.** A new question may only have `key`, `q`, `a`, `p`, `level`, `type`, `params`, `wrong`, `pairs`, `table` and `schema`. Anything else (a typo like `"pair"`) aborts the import.
 - **Level.** An optional `"level"` on a section or on a single question, with only the values 1, 2 or 4 (see "Levels"). A question's own `"level"` beats its section's, which beats the file's `get_base_level()` (default 1). Anything else aborts the import.
 
 ## Before writing: check what already exists
@@ -79,7 +85,7 @@ Many lectures overlap with each other, and with what's already in the app (for e
 
 ## Care for every single question
 
-Every question gets the same attention as every other one. The last questions in the file are checked as thoroughly as the first, and a question never passes because "similar ones were fine". Do not stop at the examples I give you when I point out a mistake: **a mistake I point out is a class of mistakes**. Search the whole export and the whole new file for that class (every question and every alternative), and fix every instance, not only the ones I named. Before delivering, run a script over the file (not by eye) that, for every question, every main answer and every alternative, checks:
+Every question gets the same attention as every other one. The last questions in the file are checked as thoroughly as the first, and a question never passes because "similar ones were fine". Do not stop at the examples I give you when I point out a mistake: **a mistake I point out is a class of mistakes**. Search the whole export and the whole new file for that class (every question and every alternative), and fix every instance, not only the ones I named. Before delivering, run a script over the file (not by eye) that, for every question, every main answer and every alternative (including wrong options, both sides of match pairs, table cells and schema nodes), checks:
 1. any standalone `a`, `o`, `as`, `os`, `um`, `uma` (any case, any position) and `-o/-a/-os/-as` clitics, then judge each hit as article (drop) or preposition/numeral (keep)
 2. `da`/`das` in a main answer
 3. `(`, `)`, `:`, a final `.`
@@ -89,6 +95,7 @@ Every question gets the same attention as every other one. The last questions in
 7. a single value given for something that is a range ("normal")
 8. an ion, element or gas without its symbol as alternative
 9. the isolation words (este, isso, outro, também...)
+10. type data: every Gap question has as many `{_}` as answer items, every table row has the same number of cells and every open cell is `["one text"]`, every Match has 2+ pairs, every Choice has 2+ options, and every param fits its type (see "Question types and parameters")
 Print the hits, fix them, and run it again until it is clean.
 
 ## Question rules
@@ -143,6 +150,84 @@ Print the hits, fix them, and run it again until it is clean.
   - number formats ("2 a 3cm", "2-3cm", "2 a 3 centímetros")
   - a shorter acceptable form
 - The existing questions in my bank use "iões", "hormônios/hormonas" and "neurónios". Follow that spelling in main answers.
+- **These rules apply to every text I may have to write or recognise**, in every type: answer items, wrong options, both sides of match pairs, table cells (headings included) and schema nodes.
+
+## Question types and parameters
+
+**Open is the default and stays the large majority.** Use another type only when the content has that shape (a set of pairs, a grid, a tree, a sequence, a formula), and only if my prompt doesn't say "open only" (then write no `type` or `params` at all). Never use a type just for variety. All the question rules above still hold for every type: one fact or one structure per question, context-free, isolated, no duplicates, parents as usual.
+
+### Types (`"type"`)
+
+| Type | Use it for | Data |
+|---|---|---|
+| `"open"` (default, omit it) | Everything else | `a` as always |
+| `"choice"` | Picking the right items out of a closed set of same-kind items from the slides; true/false statements (with `strict`) | `a` = right options, `wrong` = wrong options |
+| `"match"` | A set of 3-8 parallel pairs from the slides (drug ↔ class, hormone ↔ gland, term ↔ short definition) | `pairs` |
+| `"table"` | A slide table, or 2+ items compared across 2+ attributes | `table` |
+| `"schema"` | A classification, a hierarchy or a nested list (divisions of the nervous system, classes of diuretics and their drugs) | `schema` |
+| `["open", "choice"]` | An Open question whose answer is easily confused with its siblings: the quiz asks it either way at random | `a` + `wrong` |
+
+Only Open and Choice combine. **Label** needs an image and can't be imported: if a slide image is a good Label question, list it in the reply and I'll make it in the app.
+
+**Choice.** `"a"` holds the right options (one item each), `"wrong"` the wrong ones, each an array of alternatives (or one String): `"wrong": [["Espironolactona"], ["Hidroclorotiazida"]]`. At least two options in all.
+- An option's alternatives are **other ways to show it**; the quiz displays one at random. So every alternative must be a complete, correct form ("Sódio" / "Na+"), never a misspelling.
+- **Wrong options come from the slides or the export:** real items of the same category (the other members of the same list, the drug of the other class, the value of the other compartment). They must be clearly wrong for this question according to the slides. Never invent a fact, and never use something the slides say is also true.
+- More than one right answer makes the question multiple-pick automatically.
+- Don't make a Choice that only rewords an existing Open question; add `"choice"` to that Open question instead (an edit, only when edits are on), or skip it.
+
+**Match.** `"pairs": [[["A", "alt A"], ["B", "alt B"]], [["A2"], ["B2"]]]` (a side may also be one String). At least two pairs, best 3-8. Column B is always shuffled; the student moves each B beside its A. Alternatives are display variants, as in Choice. Keep each side short (one term or a phrase). Every B must be distinct, or two rows sharing a B are both right anyway.
+
+**Table.** `"table"` is a list of **rows**; the first row and first column are headings. A String cell is printed; a cell written as `["text"]` is **open** (the student writes it):
+```gdscript
+{"key": "liq001", "q": "Concentração de iões no plasma e no líquido intracelular?", "type": "table", "params": ["strict"],
+	"table": [["", "Plasma", "LIC"],
+		["Na+", ["142mEq/L"], ["10mEq/L"]],
+		["K+", ["4mEq/L"], ["140mEq/L"]]]}
+```
+- Every row has the same number of cells. Use `""` for an empty heading corner.
+- **A cell holds one text, no alternatives.** Open only cells whose answer has a single obvious spelling (a number with its unit, a symbol, a one-word term). A cell that needs alternatives stays given (String), and its fact gets an Open question instead.
+- Without `gap` at least one cell must be open. Leave the headings given so the grid makes sense.
+- Rows whose every cell is open may be written in any order among themselves.
+
+**Schema.** A tree: `{"t": ["Root", "alt"], "c": [children]}`, each child the same shape (`"t"` may be one String, `"c"` is left out on leaves):
+```gdscript
+{"key": "diu001", "q": "Classificação dos diuréticos e um fármaco de cada classe?", "type": "schema",
+	"schema": {"t": "Diuréticos", "c": [
+		{"t": ["De ansa", "Diuréticos de ansa"], "c": [{"t": "Furosemida"}]},
+		{"t": ["Tiazídicos", "Tiazidas"], "c": [{"t": "Hidroclorotiazida"}]}]}}
+```
+- At least two nodes; keep it to about 15 nodes and 3 levels. The student writes the root too, so `q` names it.
+- Siblings may be written in any order; each node is checked against its alternatives.
+
+### Parameters (`"params"`)
+
+A list, for example `"params": ["gap", "strict"]`. Each one only works with some types; a parameter on a type it doesn't affect aborts the import.
+
+| Param | Types | What it does | Use it when |
+|---|---|---|---|
+| `"strict"` | all | Case-sensitive: "mEq" ≠ "meq", "Co" ≠ "CO". On Choice: every option must be marked true (V) or false (F) instead of picked | The case changes meaning: units (mEq, mOsm, mmHg, mL), chemical symbols and formulas (Na+, Ca2+, HCO3-, PaCO2, CO vs Co), gene/protein names. On Choice: a set of statements to judge |
+| `"order"` | open | The answer items must be written in their order, one per line | Sequences: steps, pathways, layers from inside out, phases |
+| `"gap"` | open | Fill-in-the-blanks: `q` is a sentence with one `{_}` per blank, answer item *i* fills blank *i* | Formulas, laws, definitions and sentences whose wording is the cue |
+| `"gap"` | table | The student builds the whole table from scratch, headings included | Small tables (up to about 4×4) whose headings are also to be learned |
+| `"shuffle"` | match, table | Match: column A is shuffled too. Table: rows (or columns) are shuffled | The authored order means nothing (or would give the answer away). Leave it off when the order is itself content |
+| `"multichoice"` | choice | Several options may be picked even with only one right answer | "Which of these" questions where the number of right answers shouldn't be given away |
+
+**Strict details.** Without Strict, answers are compared ignoring case, so case variants need no alternatives. **With Strict, every acceptable case form must be an alternative** ("mL", "ml"), because anything else is wrong. Strict applies to the whole question, so use it only when the case really matters for the answer; never for plain words. A Strict Choice must contain both true and false statements, each clearly true or false according to the slides (a false one is a slide statement with two of its terms swapped or a value changed, never an ambiguous claim).
+
+**Gap on Open.** The sentence in `q` holds a `{_}` per blank, and `a` has exactly one item per blank, in order:
+```gdscript
+{"key": "hem010", "q": "Na hemodinâmica, fluxo sanguíneo = {_} / {_}", "params": ["gap"],
+	"a": [["Diferença de pressão", "ΔP", "Gradiente de pressão"], ["Resistência", "R"]]}
+```
+- 1-3 blanks, each on a word that carries the fact (never an article or a filler word). The rest of the sentence must give the context (rule 1) and stay answerable alone (rule 2).
+- The sentence is not an answer, so the answer rules don't apply to it (a `:` or `=` is fine there), but they apply to every blank's alternatives.
+- Not with Choice, and only one blank sentence per question.
+- A gap sentence that asks for the same fact as an Open question is a duplicate. Use Gap instead of Open when the frame is the natural cue (a formula, a law, a definition with a key term), not in addition to it.
+
+### Types and the other rules
+- **Lists (rule 9).** The "full list" question may take the shape of its content: a sequence → Open with `order`; a paired list → Match; a list compared on attributes → Table; a nested list → Schema. Details of single items still get their own Open questions, as children of it.
+- **Exercises inside slides (rule 6).** A multiple-choice exercise may become a Choice question with its own options, but only if every wrong option is clearly wrong and the question passes rule 2. Otherwise do as before: check that the correct statement is covered.
+- **Duplicates.** A Match, Table or Schema asks for the structure (which goes with which, the whole grid, the whole tree), which is its own fact. It doesn't replace the Open questions on single facts inside it, and they don't make it a duplicate. Two structured questions over the same set are duplicates.
 
 ## Levels (which test a question shows up on)
 
@@ -194,7 +279,8 @@ By default you **never** change anything already in the app. Only when my prompt
   {"id": 150, "q": "New text?", "a": [["Answer", "Alternative"]], "p": [149], "tags": ["circulacao", "dr fausto"]}
   ```
   - `q`: replaces the question text. `a`: replaces **all** answer items (same shape as for new questions). `p` and `tags`: replace the whole list, so repeat the ones to keep. `level`: replaces the level (1, 2 or 4), only when I asked for level changes.
-  - Fields you don't write stay untouched. An edit entry with no `q`, `a`, `p`, `tags` or `level` is an error, and so is editing the same id twice.
+  - `type`, `params`, `wrong`, `pairs`, `table`, `schema`: same shapes as for new questions, only when I asked to change a question's type or parameters (for example "transforma em match", "adiciona escolha a estas", "põe strict nas de unidades"). `type` and `params` replace the whole set, so repeat the ones to keep (the export's last column shows the current ones). Adding a type needs its data in the same entry (`wrong` for choice, `pairs` for match...). Example: `{"id": 88, "type": ["open", "choice"], "wrong": [["Potássio", "K+"]]}`.
+  - Fields you don't write stay untouched. An edit entry with none of `q`, `a`, `p`, `tags`, `level`, `type`, `params`, `wrong`, `pairs`, `table` or `schema` is an error, and so is editing the same id twice.
   - Edit entries and new entries can be in the same file. A new question may use an edit entry's `key` as a String parent if that entry has a `key`.
   - Edit only what I asked for. Keep the meaning of the question and its answer, unless I say otherwise. When a rewrite needs the answer changed too, include `a`.
   - An edit-only file may use empty tags (`"tags": []`) for its sections.
@@ -248,10 +334,18 @@ Use it when the new slides teach something that questions already in the app sho
 - [ ] Levels follow my prompt: level 1 with no `level` fields if I said nothing, only 1, 2 or 4 anywhere, `get_base_level()` overridden only for a fixed level, and a `"level"` on every section in the inferred modes.
 - [ ] No question has a parent with a higher level than its own (new questions, re-parent entries and re-parented children of deleted questions included).
 - [ ] Level-only edit entries exist only if I asked to change levels, and then `allows_edit()` returns `true`.
+- [ ] Open is the large majority; every other type is used only where the content has that shape, and none if I said "open only".
+- [ ] Choice: wrong options are real same-category items from the slides or the export, clearly wrong, and every option alternative is a correct display form. Strict Choice mixes true and false statements.
+- [ ] Strict is set only where case changes meaning, and then every accepted case form is an alternative.
+- [ ] Gap Open: one `{_}` per answer item, in order, 1-3 blanks on content words, and the sentence names its context.
+- [ ] Table: same number of cells in every row, open cells are `["one text"]` with a single obvious spelling, headings given (unless `gap`).
+- [ ] Match has 2+ short pairs with distinct B sides; Schema has 2+ nodes and `q` names its root; Ordered is used only for real sequences.
+- [ ] Every param fits its type, no Label questions, and every field name is one the importer knows.
 - [ ] Keys are unique within the file, and the file parses as GDScript.
 
 Then send the `.gd` file. In the reply, give one short paragraph with:
-- the number of new questions per lecture
+- the number of new questions per lecture, and how many of each type other than Open (with their params)
+- slide images that would make good Label questions (slide number and what to label), since I make those in the app
 - which lectures were mostly already covered
 - the existing ids you used as parents
 - any contradictions between slides

@@ -1,0 +1,221 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/desktop_next/shell.gd" id="1_shell"]
+[ext_resource type="Material" path="res://materials/frosted.tres" id="2_frost"]
+[ext_resource type="Texture2D" path="res://graphics/LogoO.png" id="3_logo"]
+[ext_resource type="Texture2D" path="res://graphics/desktop_next/house.svg" id="4_home"]
+[ext_resource type="Texture2D" path="res://graphics/icons/books-medical.svg" id="5_library"]
+[ext_resource type="Texture2D" path="res://graphics/icons/joystick.svg" id="6_freestyle"]
+[ext_resource type="Texture2D" path="res://graphics/icons/walker.svg" id="7_journey"]
+[ext_resource type="Texture2D" path="res://graphics/desktop_next/sync.svg" id="8_sync"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/today_label.gd" id="9_today"]
+
+[sub_resource type="StyleBoxEmpty" id="item"]
+content_margin_left = 22.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxFlat" id="pill"]
+bg_color = Color(0, 0.47843137, 1, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 10
+shadow_color = Color(0, 0.3, 0.8, 0.28)
+shadow_size = 12
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.4627451, 0.4627451, 0.5019608, 0.14)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 10
+
+[sub_resource type="StyleBoxFlat" id="edge"]
+bg_color = Color(0.23529412, 0.23529412, 0.2627451, 0.18)
+
+[node name="Shell" type="CanvasLayer"]
+layer = 2
+script = ExtResource("1_shell")
+
+[node name="Sidebar" type="ColorRect" parent="."]
+material = ExtResource("2_frost")
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 300.0
+grow_vertical = 2
+color = Color(0.9764706, 0.9764706, 0.98039216, 0.82)
+
+[node name="Edge" type="Panel" parent="Sidebar"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -2.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("edge")
+
+[node name="Hover" type="Panel" parent="Sidebar"]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("hover")
+
+[node name="Pill" type="Panel" parent="Sidebar"]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("pill")
+
+[node name="Brand" type="HBoxContainer" parent="Sidebar"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 46.0
+offset_right = 280.0
+offset_bottom = 126.0
+theme_override_constants/separation = 16
+
+[node name="Logo" type="TextureRect" parent="Sidebar/Brand"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Names" type="VBoxContainer" parent="Sidebar/Brand"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = -4
+
+[node name="Top" type="Label" parent="Sidebar/Brand/Names"]
+layout_mode = 2
+theme_type_variation = &"Footnote"
+text = "Standardized"
+
+[node name="Bottom" type="Label" parent="Sidebar/Brand/Names"]
+layout_mode = 2
+theme_type_variation = &"Headline"
+text = "Experience"
+
+[node name="Nav" type="VBoxContainer" parent="Sidebar"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 170.0
+offset_right = 282.0
+offset_bottom = 560.0
+theme_override_constants/separation = 6
+
+[node name="Home" type="Button" parent="Sidebar/Nav"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Home (Ctrl+1)"
+theme_override_constants/h_separation = 18
+theme_override_constants/icon_max_width = 30
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("item")
+theme_override_styles/hover = SubResource("item")
+theme_override_styles/pressed = SubResource("item")
+theme_override_styles/hover_pressed = SubResource("item")
+theme_override_styles/focus = SubResource("item")
+text = "Home"
+icon = ExtResource("4_home")
+alignment = 0
+
+[node name="Library" type="Button" parent="Sidebar/Nav"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Library (Ctrl+2)"
+theme_override_constants/h_separation = 18
+theme_override_constants/icon_max_width = 30
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("item")
+theme_override_styles/hover = SubResource("item")
+theme_override_styles/pressed = SubResource("item")
+theme_override_styles/hover_pressed = SubResource("item")
+theme_override_styles/focus = SubResource("item")
+text = "Library"
+icon = ExtResource("5_library")
+alignment = 0
+
+[node name="Freestyle" type="Button" parent="Sidebar/Nav"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Freestyle (Ctrl+3)"
+theme_override_constants/h_separation = 18
+theme_override_constants/icon_max_width = 30
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("item")
+theme_override_styles/hover = SubResource("item")
+theme_override_styles/pressed = SubResource("item")
+theme_override_styles/hover_pressed = SubResource("item")
+theme_override_styles/focus = SubResource("item")
+text = "Freestyle"
+icon = ExtResource("6_freestyle")
+alignment = 0
+
+[node name="Journey" type="Button" parent="Sidebar/Nav"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Journey (Ctrl+4)"
+theme_override_constants/h_separation = 18
+theme_override_constants/icon_max_width = 30
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("item")
+theme_override_styles/hover = SubResource("item")
+theme_override_styles/pressed = SubResource("item")
+theme_override_styles/hover_pressed = SubResource("item")
+theme_override_styles/focus = SubResource("item")
+text = "Journey"
+icon = ExtResource("7_journey")
+alignment = 0
+
+[node name="Sync" type="Button" parent="Sidebar/Nav"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Sync (Ctrl+5)"
+theme_override_constants/h_separation = 18
+theme_override_constants/icon_max_width = 30
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("item")
+theme_override_styles/hover = SubResource("item")
+theme_override_styles/pressed = SubResource("item")
+theme_override_styles/hover_pressed = SubResource("item")
+theme_override_styles/focus = SubResource("item")
+text = "Sync"
+icon = ExtResource("8_sync")
+alignment = 0
+
+[node name="Footer" type="VBoxContainer" parent="Sidebar"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -110.0
+offset_right = 280.0
+offset_bottom = -36.0
+grow_vertical = 0
+theme_override_constants/separation = 4
+
+[node name="Today" type="Label" parent="Sidebar/Footer"]
+layout_mode = 2
+theme_type_variation = &"SectionHeader"
+theme_override_font_sizes/font_size = 20
+text = "MONDAY, 1 DECEMBER"
+autowrap_mode = 3
+script = ExtResource("9_today")
+
+[node name="Note" type="Label" parent="Sidebar/Footer"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Desktop Next · prototype"

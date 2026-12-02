@@ -1,0 +1,299 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/data/data_subject.gd" id="1_library"]
+
+[ext_resource type="Theme" path="res://themes/mobile.tres" id="2_theme"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/aurora.gd" id="3_aurora"]
+
+[ext_resource type="Texture2D" path="res://graphics/mobile/search.svg" id="6_search"]
+
+[ext_resource type="Script" path="res://addons/SmoothScroll/smooth_scroll_container.gd" id="7_smooth"]
+
+[ext_resource type="Script" path="res://addons/SmoothScroll/scroll_damper/expo_scroll_damper.gd" id="8_damper"]
+
+[ext_resource type="Script" path="res://scenes/data/DataSubject/subjects_container.gd" id="9_container"]
+
+[ext_resource type="PackedScene" path="res://scenes/desktop_next/parts/subject_card_next.tscn" id="10_card"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/stagger_in.gd" id="11_stagger"]
+
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/new_subject_mobile.tscn" id="12_new"]
+
+[ext_resource type="Texture2D" path="res://graphics/mobile/plus.svg" id="13_plus"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/press_feedback.gd" id="14_press"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/adopt_button.gd" id="15_adopt"]
+
+[ext_resource type="Texture2D" path="res://graphics/mobile/photo.svg" id="16_photo"]
+
+[ext_resource type="Material" path="res://materials/frosted.tres" id="18_frost"]
+
+[sub_resource type="Resource" id="Resource_wheel"]
+script = ExtResource("8_damper")
+
+[sub_resource type="Resource" id="Resource_drag"]
+script = ExtResource("8_damper")
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_list"]
+content_margin_left = 56.0
+content_margin_top = 196.0
+content_margin_right = 56.0
+content_margin_bottom = 80.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hairline"]
+bg_color = Color(0.23529412, 0.23529412, 0.2627451, 0.16)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_add"]
+bg_color = Color(0, 0.47843137, 1, 1)
+corner_radius_top_left = 36
+corner_radius_top_right = 36
+corner_radius_bottom_right = 36
+corner_radius_bottom_left = 36
+corner_detail = 12
+shadow_color = Color(0, 0.47843137, 1, 0.3)
+shadow_size = 14
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="Animation" id="Animation_reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:anchor_left")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:anchor_right")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
+}
+
+[sub_resource type="Animation" id="Animation_slide"]
+resource_name = "slide_out"
+length = 0.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:anchor_left")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(0.2, 1),
+"update": 0,
+"values": [0.0, -1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:anchor_right")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(0.2, 1),
+"update": 0,
+"values": [1.0, 0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_slides"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"slide_out": SubResource("Animation_slide")
+}
+
+[node name="DataSubject" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_library")
+offset_left = 300.0
+
+[node name="Aurora" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_aurora")
+colors = Array[Color]([Color(0.039215688, 0.5176471, 1, 1), Color(0.36862746, 0.36078432, 0.9019608, 1), Color(0.39215687, 0.8235294, 1, 1), Color(0.7490196, 0.3529412, 0.9490196, 1)])
+strength = 0.22
+blob_scale = 0.5
+
+[node name="Slides" type="AnimationPlayer" parent="."]
+root_node = NodePath("../Interface")
+libraries/ = SubResource("AnimationLibrary_slides")
+
+[node name="Interface" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="GradientMask" type="Control" parent="Interface"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SubjectsScroll" type="ScrollContainer" parent="Interface/GradientMask"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_list")
+horizontal_scroll_mode = 0
+script = ExtResource("7_smooth")
+drag_over_controls = true
+wheel_scroll_damper = SubResource("Resource_wheel")
+dragging_scroll_damper = SubResource("Resource_drag")
+allow_horizontal_scroll = false
+
+[node name="SubjectsContainer" type="GridContainer" parent="Interface/GradientMask/SubjectsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/v_separation = 24
+script = ExtResource("9_container")
+subject_packed_scene = ExtResource("10_card")
+columns = 2
+theme_override_constants/h_separation = 28
+
+[node name="StaggerIn" type="Node" parent="Interface/GradientMask"]
+script = ExtResource("11_stagger")
+target_path = NodePath("../SubjectsScroll/SubjectsContainer")
+
+[node name="LargeTitle" type="Label" parent="Interface"]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 52.0
+offset_right = 800.0
+offset_bottom = 134.0
+mouse_filter = 2
+theme_type_variation = &"LargeTitle"
+text = "Library"
+
+[node name="Subtitle" type="Label" parent="Interface"]
+layout_mode = 0
+offset_left = 58.0
+offset_top = 132.0
+offset_right = 800.0
+offset_bottom = 168.0
+mouse_filter = 2
+theme_type_variation = &"Footnote"
+text = "Click a subject to edit it. Bookmark it for your Journey."
+
+[node name="Search" type="Panel" parent="Interface"]
+layout_mode = 1
+anchors_preset = 1
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -800.0
+offset_top = 66.0
+offset_right = -150.0
+offset_bottom = 134.0
+grow_horizontal = 0
+theme_type_variation = &"SearchBox"
+anchor_left = 1.0
+
+[node name="Elements" type="HBoxContainer" parent="Interface/Search"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_right = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="SearchIcon" type="TextureRect" parent="Interface/Search/Elements"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("6_search")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SearchBar" type="LineEdit" parent="Interface/Search/Elements"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SearchField"
+placeholder_text = "Search"
+clear_button_enabled = true
+
+[node name="CreateSubject" type="Button" parent="Interface"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -128.0
+offset_top = 66.0
+offset_right = -56.0
+offset_bottom = 134.0
+grow_horizontal = 0
+focus_mode = 0
+tooltip_text = "New subject"
+theme_type_variation = &"TileButton"
+theme_override_styles/normal = SubResource("StyleBoxFlat_add")
+theme_override_styles/hover = SubResource("StyleBoxFlat_add")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_add")
+icon = ExtResource("13_plus")
+icon_alignment = 1
+
+[node name="PressFeedback" type="Node" parent="Interface/CreateSubject"]
+script = ExtResource("14_press")
+pressed_scale = 0.88
+
+[node name="NewSubject" parent="Interface" instance=ExtResource("12_new")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 2.0
+
+[node name="AdoptMediaButton" type="Node" parent="."]
+script = ExtResource("15_adopt")
+parent_path = NodePath("../Interface")
+text = ""
+icon = ExtResource("16_photo")
+place_after = NodePath("../Interface/Search")
+
+[connection signal="pressed" from="Interface/CreateSubject" to="." method="_on_create_subject_pressed"]
+
+[connection signal="text_changed" from="Interface/Search/Elements/SearchBar" to="." method="_on_search_bar_text_changed"]
+
+[connection signal="subject_was_focused" from="Interface/GradientMask/SubjectsScroll/SubjectsContainer" to="." method="_on_subjects_container_subject_was_focused"]
+
+[connection signal="pressed" from="Interface/NewSubject/Back" to="Slides" method="play_backwards" binds= ["slide_out"]]

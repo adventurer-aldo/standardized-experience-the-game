@@ -1,0 +1,343 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/data/DataSubject/subject.gd" id="1_card"]
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/question_editor_mobile.tscn" id="2_editor"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/gradient_card.gd" id="3_gradient"]
+[ext_resource type="Texture2D" path="res://graphics/icons/books-medical.svg" id="4_icon"]
+[ext_resource type="Material" path="res://materials/whiten_shader_material.tres" id="5_white"]
+[ext_resource type="Texture2D" path="res://graphics/icons/graduation-cap.svg" id="6_cap"]
+[ext_resource type="Material" path="res://materials/tint_gray.tres" id="7_gray"]
+[ext_resource type="Script" path="res://scenes/data/DataSubject/bookmark.gd" id="8_bookmark"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/bookmark_off.svg" id="9_off"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/bookmark_on.svg" id="10_on"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/tap_catcher.gd" id="11_tap"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/press_feedback.gd" id="12_press"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/pop_on_show.gd" id="13_pop"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/chevron_right.svg" id="14_chevron"]
+[ext_resource type="Script" path="res://scenes/ui/regal_frame.gd" id="15_regal"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_level"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0, 0.47843137, 1, 0.12)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+corner_detail = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.4627451, 0.4627451, 0.5019608, 0.14)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+bg_color = Color(0.20392157, 0.78039217, 0.34901962, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_selected"]
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0, 0.47843137, 1, 1)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+corner_detail = 12
+expand_margin_left = 3.0
+expand_margin_top = 3.0
+expand_margin_right = 3.0
+expand_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_none"]
+
+[node name="Subject" type="Panel"]
+custom_minimum_size = Vector2(0, 232)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+focus_mode = 2
+mouse_filter = 2
+theme_type_variation = &"CardPanel"
+script = ExtResource("1_card")
+data_question_scene = ExtResource("2_editor")
+
+[node name="M" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 24
+
+[node name="Elements" type="VBoxContainer" parent="M"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Quick" type="HBoxContainer" parent="M/Elements"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="MTitle" type="MarginContainer" parent="M/Elements/Quick"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="M" type="MarginContainer" parent="M/Elements/Quick/MTitle"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Name" type="HBoxContainer" parent="M/Elements/Quick/MTitle/M"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Icon" type="Panel" parent="M/Elements/Quick/MTitle/M/Name"]
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("3_gradient")
+from_subject = true
+radius = 20
+shadow = false
+icon_rect_path = NodePath("Image")
+
+[node name="Image" type="TextureRect" parent="M/Elements/Quick/MTitle/M/Name/Icon"]
+material = ExtResource("5_white")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 17.0
+offset_top = 17.0
+offset_right = -17.0
+offset_bottom = -17.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="M/Elements/Quick/MTitle/M/Name"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title3"
+theme_override_font_sizes/font_size = 33
+text = "Subject"
+text_overrun_behavior = 3
+
+[node name="Level" type="Label" parent="M/Elements/Quick"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0, 0.47843137, 1, 1)
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxFlat_level")
+text = "Lv. 0"
+
+[node name="Edit" type="Button" parent="M/Elements/Quick"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"PlainButton"
+icon = ExtResource("14_chevron")
+icon_alignment = 1
+
+[node name="MTitle" type="MarginContainer" parent="M/Elements"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_right = 64
+
+[node name="VBox" type="VBoxContainer" parent="M/Elements/MTitle"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Description" type="Label" parent="M/Elements/MTitle/VBox"]
+layout_mode = 2
+theme_type_variation = &"Subhead"
+text = "Description"
+autowrap_mode = 3
+text_overrun_behavior = 3
+max_lines_visible = 2
+
+[node name="Details" type="HBoxContainer" parent="M/Elements/MTitle/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Outline" type="Panel" parent="M/Elements/MTitle/VBox/Details"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_none")
+
+[node name="Experience" type="ProgressBar" parent="M/Elements/MTitle/VBox/Details/Outline"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
+show_percentage = false
+
+[node name="ClockIcon" type="TextureRect" parent="M/Elements/MTitle/VBox/Details"]
+material = ExtResource("7_gray")
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_cap")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Questions" type="Label" parent="M/Elements/MTitle/VBox/Details"]
+layout_mode = 2
+theme_type_variation = &"Footnote"
+text = "0 Questions"
+
+[node name="Regal" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("15_regal")
+
+[node name="TapCatcher" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("11_tap")
+method = &"_on_subject_pressed"
+
+[node name="Selected" type="Panel" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_selected")
+
+[node name="Bookmark" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -82.0
+offset_top = -84.0
+offset_right = -18.0
+offset_bottom = -14.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_none")
+script = ExtResource("8_bookmark")
+
+[node name="Off" type="TextureRect" parent="Bookmark"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 12.0
+offset_right = -14.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9_off")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Filler" type="Panel" parent="Bookmark"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_none")
+
+[node name="On" type="TextureRect" parent="Bookmark/Filler"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 12.0
+offset_right = -14.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("10_on")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Pop" type="Node" parent="Bookmark/Filler"]
+script = ExtResource("13_pop")
+from_scale = 0.4
+
+[node name="TapCatcher" type="Control" parent="Bookmark"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("11_tap")
+method = &"on_bookmark_pressed"
+focus_first = false
+swallow = true
+
+[node name="PressFeedback" type="Node" parent="."]
+script = ExtResource("12_press")
+input_path = NodePath("../TapCatcher")
+pressed_scale = 0.97
+
+[connection signal="focus_entered" from="." to="." method="_on_selected_focus_entered"]
+[connection signal="focus_exited" from="." to="." method="_on_selected_focus_exited"]
+[connection signal="pressed" from="M/Elements/Quick/Edit" to="." method="_on_subject_pressed"]
+[connection signal="bookmark_pressed" from="Bookmark" to="." method="_on_bookmark_bookmark_pressed"]

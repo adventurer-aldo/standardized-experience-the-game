@@ -1,6 +1,8 @@
 extends HFlowContainer
 
 signal parents_changed
+## A parent chip's id was clicked.
+signal parent_selected(id: int)
 
 @export var parent_packed_scene: PackedScene
 
@@ -16,6 +18,7 @@ func add_parent(id: int) -> void:
 	else:
 		var parent_scene = parent_packed_scene.instantiate()
 		parent_scene.id = id
+		parent_scene.id_pressed.connect(func (parent_id): parent_selected.emit(parent_id))
 		add_child(parent_scene)
 		parent_scene.name = str(id)
 

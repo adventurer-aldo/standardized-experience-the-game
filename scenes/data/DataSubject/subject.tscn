@@ -6,6 +6,7 @@
 [ext_resource type="FontFile" uid="uid://cll00c3mbr5pe" path="res://fonts/DMSans.ttf" id="3_ps61u"]
 [ext_resource type="Texture2D" uid="uid://bcfiebs15xh1e" path="res://graphics/icons/graduation-cap.svg" id="5_fojjr"]
 [ext_resource type="Script" uid="uid://bdrtirfhsvoe" path="res://scenes/data/DataSubject/bookmark.gd" id="6_rumu7"]
+[ext_resource type="Script" path="res://scenes/ui/regal_frame.gd" id="9_regal"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fojjr"]
 bg_color = Color(1, 1, 1, 0.5254902)
@@ -336,6 +337,18 @@ text = "A ciência que estuda o funcionamento dos orgãos do corpo humano ao ní
 label_settings = SubResource("LabelSettings_mvvj2")
 autowrap_mode = 3
 text_overrun_behavior = 5
+
+[node name="Regal" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9_regal")
+radius = 12
+ornament_scale = 0.7
 
 [node name="Selected" type="Panel" parent="." unique_id=464633682]
 visible = false

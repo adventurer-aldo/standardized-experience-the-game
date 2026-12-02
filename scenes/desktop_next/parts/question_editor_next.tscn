@@ -1,0 +1,1254 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/data/data_question.gd" id="1_script"]
+
+[ext_resource type="Theme" path="res://themes/mobile.tres" id="2_theme"]
+
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/question_row_mobile.tscn" id="3_row"]
+
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/saved_question_mobile.tscn" id="4_saved"]
+
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/answers_mobile.tscn" id="5_opens"]
+
+[ext_resource type="PackedScene" path="res://scenes/data/DataQuestion/Match/match.tscn" id="6_match"]
+
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/table_mobile.tscn" id="7_table"]
+
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/label_mobile.tscn" id="8_label"]
+
+[ext_resource type="PackedScene" path="res://scenes/data/DataQuestion/Schema/schema.tscn" id="9_schema"]
+
+[ext_resource type="Script" path="res://scenes/data/DataQuestion/tags_flow.gd" id="10_tags"]
+
+[ext_resource type="PackedScene" path="res://scenes/data/DataQuestion/tag.tscn" id="11_tag"]
+
+[ext_resource type="Script" path="res://scenes/data/DataQuestion/parents_flow.gd" id="12_parents"]
+
+[ext_resource type="PackedScene" path="res://scenes/data/DataQuestion/parent.tscn" id="13_parent"]
+
+[ext_resource type="PackedScene" path="res://scenes/sfx.tscn" id="14_sfx"]
+
+[ext_resource type="PackedScene" path="res://scenes/voice.tscn" id="15_voice"]
+
+[ext_resource type="Script" path="res://scenes/data/momentum.gd" id="16_momentum"]
+
+[ext_resource type="Texture2D" path="res://graphics/mobile/search.svg" id="17_search"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/pen-line.svg" id="20_open"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/check-to-slot.svg" id="21_choice"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/arrow-right-arrow-left.svg" id="22_match"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/table.svg" id="23_table"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/image-polaroid.svg" id="24_label"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/diagram-project.svg" id="25_scheme"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/list-ol.svg" id="26_ordered"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/lock-a.svg" id="27_strict"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/question.svg" id="28_gap"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/shuffle.svg" id="29_shuffle"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/circle-half-stroke.svg" id="30_multi"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/star-shooting.svg" id="31_level"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/star-shooting.svg" id="32_submit"]
+
+[ext_resource type="Material" path="res://materials/tint_blue.tres" id="40_tint"]
+
+[ext_resource type="Material" path="res://materials/whiten_shader_material.tres" id="41_white"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/press_feedback.gd" id="42_press"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/editor_tabs.gd" id="43_tabs"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/segment_pill.gd" id="44_pill"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/bump_on_text.gd" id="45_bump"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/stagger_in.gd" id="46_stagger"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/present_up.gd" id="47_present"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/backdrop.gd" id="48_backdrop"]
+
+[ext_resource type="Texture2D" path="res://graphics/mobile/icon_new.svg" id="49_new"]
+
+[ext_resource type="FontFile" path="res://fonts/DMSans-Bold.ttf" id="50_bold"]
+
+[ext_resource type="Material" path="res://materials/frosted.tres" id="90_frost"]
+
+[sub_resource type="InputEventKey" id="InputEventKey_reset"]
+device = -1
+ctrl_pressed = true
+keycode = 82
+
+[sub_resource type="Shortcut" id="Shortcut_reset"]
+events = [SubResource("InputEventKey_reset")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_alt"]
+device = -1
+alt_pressed = true
+keycode = 43
+
+[sub_resource type="Shortcut" id="Shortcut_alt"]
+events = [SubResource("InputEventKey_alt")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_tag1"]
+device = -1
+alt_pressed = true
+keycode = 43
+
+[sub_resource type="InputEventKey" id="InputEventKey_tag2"]
+device = -1
+alt_pressed = true
+keycode = 61
+unicode = 61
+
+[sub_resource type="Shortcut" id="Shortcut_tag"]
+events = [SubResource("InputEventKey_tag1"), SubResource("InputEventKey_tag2")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_submit"]
+device = -1
+alt_pressed = true
+keycode = 83
+
+[sub_resource type="Shortcut" id="Shortcut_submit"]
+events = [SubResource("InputEventKey_submit")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_close"]
+device = -1
+keycode = 4194305
+
+[sub_resource type="Shortcut" id="Shortcut_close"]
+events = [SubResource("InputEventKey_close")]
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_tabs"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_editor_scroll"]
+content_margin_left = 32.0
+content_margin_top = 12.0
+content_margin_right = 32.0
+content_margin_bottom = 160.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_list_scroll"]
+content_margin_left = 54.0
+content_margin_top = 16.0
+content_margin_right = 54.0
+content_margin_bottom = 80.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_amount"]
+bg_color = Color(0, 0.47843137, 1, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+corner_detail = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hairline"]
+bg_color = Color(0.23529412, 0.23529412, 0.2627451, 0.16)
+
+[sub_resource type="Animation" id="Animation_h1gsa"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("BGM:volume_db")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("MightBGM:volume_db")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [-60.0]
+}
+
+[sub_resource type="Animation" id="Animation_irox0"]
+resource_name = "calm"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("BGM:volume_db")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [-60.0, 0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("MightBGM:volume_db")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, -60.0]
+}
+
+[sub_resource type="Animation" id="Animation_e2tsu"]
+resource_name = "might"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("BGM:volume_db")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, -60.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("MightBGM:volume_db")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [-60.0, 0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_rsuri"]
+_data = {
+&"RESET": SubResource("Animation_h1gsa"),
+&"calm": SubResource("Animation_irox0"),
+&"might": SubResource("Animation_e2tsu")
+}
+
+[node name="DataQuestion" type="Control"]
+top_level = true
+layout_mode = 3
+anchors_preset = -1
+anchor_right = 0.5
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+question_packed_scene = ExtResource("3_row")
+saved_question_packed_scene = ExtResource("4_saved")
+anchor_left = 0.5
+offset_left = -440.0
+offset_right = 740.0
+
+[node name="Dim" type="ColorRect" parent="." groups=["keep_light"]]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -4000.0
+offset_right = 4000.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.28)
+
+[node name="ColorRect" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.9490196, 0.9490196, 0.96862745, 1)
+
+[node name="Items" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 252.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ScrollData" type="ScrollContainer" parent="Items"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_editor_scroll")
+horizontal_scroll_mode = 0
+
+[node name="Data" type="VBoxContainer" parent="Items/ScrollData"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="QuestionHeader" type="Label" parent="Items/ScrollData/Data"]
+layout_mode = 2
+theme_type_variation = &"SectionHeader"
+text = "QUESTION"
+
+[node name="Question" type="VBoxContainer" parent="Items/ScrollData/Data"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="GloballyRelevant" type="HFlowContainer" parent="Items/ScrollData/Data/Question"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="Reset" type="Button" parent="Items/ScrollData/Data/Question/GloballyRelevant" node_paths=PackedStringArray("shortcut_context")]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Start a new question (Ctrl+R)"
+theme_type_variation = &"FilledButton"
+theme_override_font_sizes/font_size = 26
+shortcut_context = NodePath("../../../../..")
+shortcut = SubResource("Shortcut_reset")
+text = "New Question"
+icon = ExtResource("49_new")
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Question/GloballyRelevant/Reset"]
+script = ExtResource("42_press")
+
+[node name="IncreaseLevel" type="Button" parent="Items/ScrollData/Data/Question/GloballyRelevant"]
+custom_minimum_size = Vector2(250, 68)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Question level: tap to change"
+theme_type_variation = &"MobileLevelBadge"
+
+[node name="Elements" type="HBoxContainer" parent="Items/ScrollData/Data/Question/GloballyRelevant/IncreaseLevel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Items/ScrollData/Data/Question/GloballyRelevant/IncreaseLevel/Elements"]
+visible = false
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("31_level")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Items/ScrollData/Data/Question/GloballyRelevant/IncreaseLevel/Elements"]
+layout_mode = 2
+theme_type_variation = &"MobileLevelText"
+theme_override_fonts/font = ExtResource("50_bold")
+theme_override_font_sizes/font_size = 26
+text = "Beginner Level"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Question/GloballyRelevant/IncreaseLevel"]
+script = ExtResource("42_press")
+
+[node name="Image" type="TextureRect" parent="Items/ScrollData/Data/Question"]
+layout_mode = 2
+expand_mode = 4
+
+[node name="Texts" type="VBoxContainer" parent="Items/ScrollData/Data/Question"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="AddAlt" type="Button" parent="Items/ScrollData/Data/Question" node_paths=PackedStringArray("shortcut_context")]
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+theme_type_variation = &"PlainButton"
+shortcut_context = NodePath("../Texts")
+shortcut = SubResource("Shortcut_alt")
+text = "+ Another way to ask it"
+
+[node name="Separator" type="ColorRect" parent="Items/ScrollData/Data"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+color = Color(0.23529412, 0.23529412, 0.2627451, 0.12)
+
+[node name="TypeHeader" type="Label" parent="Items/ScrollData/Data"]
+layout_mode = 2
+theme_type_variation = &"SectionHeader"
+text = "TYPE"
+
+[node name="Types" type="MarginContainer" parent="Items/ScrollData/Data"]
+layout_mode = 2
+
+[node name="BG" type="Panel" parent="Items/ScrollData/Data/Types"]
+show_behind_parent = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"CardPanel"
+
+[node name="M" type="MarginContainer" parent="Items/ScrollData/Data/Types"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Items/ScrollData/Data/Types/M"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Types" type="GridContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 3
+
+[node name="Open" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Open"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Open/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("20_open")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Open/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Open"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Open"]
+script = ExtResource("42_press")
+
+[node name="Choice" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Choice"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Choice/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("21_choice")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Choice/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Choice"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Choice"]
+script = ExtResource("42_press")
+
+[node name="Match" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Match"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Match/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("22_match")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Match/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Match"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Match"]
+script = ExtResource("42_press")
+
+[node name="Table" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Table"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Table/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("23_table")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Table/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Table"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Table"]
+script = ExtResource("42_press")
+
+[node name="Label" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("24_label")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Label"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label"]
+script = ExtResource("42_press")
+
+[node name="Label2" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label2/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("25_scheme")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label2/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Scheme"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label2"]
+script = ExtResource("42_press")
+
+[node name="ParametersHeader" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer"]
+layout_mode = 2
+theme_type_variation = &"Footnote"
+text = "Options"
+
+[node name="Parameters" type="HFlowContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="Ordered" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters"]
+custom_minimum_size = Vector2(190, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Ordered"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Ordered/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("26_ordered")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Ordered/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Ordered"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Ordered"]
+script = ExtResource("42_press")
+
+[node name="Strict" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters"]
+custom_minimum_size = Vector2(190, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Strict"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Strict/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("27_strict")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Strict/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Strict"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Strict"]
+script = ExtResource("42_press")
+
+[node name="Gap" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters"]
+custom_minimum_size = Vector2(190, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Gap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Gap/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("28_gap")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Gap/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Gap"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Gap"]
+script = ExtResource("42_press")
+
+[node name="Shuffle" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters"]
+custom_minimum_size = Vector2(190, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Shuffle"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Shuffle/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("29_shuffle")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Shuffle/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Shuffle"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Shuffle"]
+script = ExtResource("42_press")
+
+[node name="Multichoice" type="Button" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters"]
+custom_minimum_size = Vector2(190, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"ChipButton"
+toggle_mode = true
+tooltip_text = "On by itself when a Choice question has more than one answer: more than one option may be picked."
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Multichoice"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Multichoice/HBoxContainer"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("40_tint")
+texture = ExtResource("30_multi")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Multichoice/HBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Multichoice"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Multichoice"]
+script = ExtResource("42_press")
+
+[node name="AnswerHeader" type="Label" parent="Items/ScrollData/Data"]
+layout_mode = 2
+theme_type_variation = &"SectionHeader"
+text = "ANSWER"
+
+[node name="Opens" parent="Items/ScrollData/Data" instance=ExtResource("5_opens")]
+visible = false
+layout_mode = 2
+choice_mode = true
+true_veracity = true
+
+[node name="Choices" parent="Items/ScrollData/Data" instance=ExtResource("5_opens")]
+visible = false
+layout_mode = 2
+choice_mode = true
+
+[node name="Match" parent="Items/ScrollData/Data" instance=ExtResource("6_match")]
+visible = false
+layout_mode = 2
+
+[node name="Table" parent="Items/ScrollData/Data" instance=ExtResource("7_table")]
+visible = false
+layout_mode = 2
+
+[node name="Label" parent="Items/ScrollData/Data" instance=ExtResource("8_label")]
+visible = false
+layout_mode = 2
+
+[node name="Schema" parent="Items/ScrollData/Data" instance=ExtResource("9_schema")]
+visible = false
+layout_mode = 2
+
+[node name="TagsHeader" type="Label" parent="Items/ScrollData/Data"]
+layout_mode = 2
+theme_type_variation = &"SectionHeader"
+text = "TOPICS"
+
+[node name="TagsContainer" type="MarginContainer" parent="Items/ScrollData/Data"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="Background" type="Panel" parent="Items/ScrollData/Data/TagsContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"CardPanel"
+script = ExtResource("48_backdrop")
+grow = Vector4(0, 0, 0, 0)
+
+[node name="TagsFlow" type="HFlowContainer" parent="Items/ScrollData/Data/TagsContainer"]
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+script = ExtResource("10_tags")
+tag_packed_scene = ExtResource("11_tag")
+
+[node name="Tag" type="HBoxContainer" parent="Items/ScrollData/Data"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Text" type="TextEdit" parent="Items/ScrollData/Data/Tag"]
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Which topic does it belong to?"
+scroll_fit_content_height = true
+
+[node name="AddTagButton" type="Button" parent="Items/ScrollData/Data/Tag" node_paths=PackedStringArray("shortcut_context")]
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+size_flags_vertical = 0
+focus_mode = 0
+theme_type_variation = &"TintedButton"
+theme_override_font_sizes/font_size = 40
+shortcut_context = NodePath("..")
+shortcut = SubResource("Shortcut_tag")
+text = "+"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Tag/AddTagButton"]
+script = ExtResource("42_press")
+
+[node name="ParentsHeader" type="Label" parent="Items/ScrollData/Data"]
+layout_mode = 2
+theme_type_variation = &"SectionHeader"
+text = "PARENT QUESTIONS"
+
+[node name="ParentsContainer" type="MarginContainer" parent="Items/ScrollData/Data"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="Background" type="Panel" parent="Items/ScrollData/Data/ParentsContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"CardPanel"
+script = ExtResource("48_backdrop")
+grow = Vector4(0, 0, 0, 0)
+
+[node name="ParentsFlow" type="HFlowContainer" parent="Items/ScrollData/Data/ParentsContainer"]
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+script = ExtResource("12_parents")
+parent_packed_scene = ExtResource("13_parent")
+
+[node name="ParentsNote" type="Label" parent="Items/ScrollData/Data"]
+layout_mode = 2
+theme_type_variation = &"Footnote"
+text = "Mark parents from the Questions tab. A question opens once its parents are mastered."
+autowrap_mode = 3
+
+[node name="Button" type="Button" parent="Items/ScrollData/Data"]
+visible = false
+layout_mode = 2
+focus_mode = 0
+text = "test"
+
+[node name="Submit" type="Button" parent="Items/ScrollData/Data" node_paths=PackedStringArray("shortcut_context")]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+theme_type_variation = &"MobileLevelSubmit"
+shortcut_context = NodePath("../../..")
+shortcut = SubResource("Shortcut_submit")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Items/ScrollData/Data/Submit"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="ImgTexture" type="TextureRect" parent="Items/ScrollData/Data/Submit/HBoxContainer"]
+visible = false
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+material = ExtResource("41_white")
+texture = ExtResource("32_submit")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Items/ScrollData/Data/Submit/HBoxContainer"]
+layout_mode = 2
+theme_type_variation = &"OnColorTitle"
+text = "Create!"
+
+[node name="PressFeedback" type="Node" parent="Items/ScrollData/Data/Submit"]
+script = ExtResource("42_press")
+pressed_scale = 0.97
+
+[node name="Search" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 32.0
+offset_top = 256.0
+offset_right = -32.0
+offset_bottom = 332.0
+grow_horizontal = 2
+theme_type_variation = &"SearchBox"
+
+[node name="Elements" type="HBoxContainer" parent="Search"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_right = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="SearchIcon" type="TextureRect" parent="Search/Elements"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("17_search")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SearchBar" type="LineEdit" parent="Search/Elements"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SearchField"
+placeholder_text = "Search questions"
+clear_button_enabled = true
+caret_blink = true
+
+[node name="QuestionsScroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 348.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_list_scroll")
+horizontal_scroll_mode = 0
+
+[node name="QuestionsContainer" type="GridContainer" parent="QuestionsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/v_separation = 44
+
+[node name="StaggerIn" type="Node" parent="QuestionsScroll"]
+script = ExtResource("46_stagger")
+target_path = NodePath("QuestionsContainer")
+step = 0.03
+
+[node name="SubjectBar" type="ColorRect" parent="."]
+material = ExtResource("90_frost")
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 156.0
+grow_horizontal = 2
+color = Color(0.9490196, 0.9490196, 0.96862745, 0.94)
+
+[node name="Hairline" type="Panel" parent="SubjectBar"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hairline")
+
+[node name="Title" type="Label" parent="SubjectBar"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+offset_left = 170.0
+offset_top = 86.0
+offset_right = -170.0
+offset_bottom = 146.0
+grow_horizontal = 2
+theme_type_variation = &"Headline"
+text = "Default Subject"
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="AmountBar" type="Panel" parent="SubjectBar"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -128.0
+offset_top = 92.0
+offset_right = -32.0
+offset_bottom = 140.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_amount")
+
+[node name="Amount" type="Label" parent="SubjectBar/AmountBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "00"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Bump" type="Node" parent="SubjectBar/AmountBar/Amount"]
+script = ExtResource("45_bump")
+
+[node name="Close" type="Button" parent="SubjectBar"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 88.0
+offset_right = 168.0
+offset_bottom = 148.0
+focus_mode = 0
+theme_type_variation = &"NavButton"
+shortcut = SubResource("Shortcut_close")
+text = "Done"
+alignment = 0
+
+[node name="TabsTrack" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 32.0
+offset_top = 172.0
+offset_right = -32.0
+offset_bottom = 236.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"Track"
+
+[node name="TabsPill" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 100.0
+offset_bottom = 56.0
+mouse_filter = 2
+theme_type_variation = &"Pill"
+script = ExtResource("44_pill")
+buttons_path = NodePath("../Tabs")
+
+[node name="Tabs" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 36.0
+offset_top = 176.0
+offset_right = -36.0
+offset_bottom = 232.0
+grow_horizontal = 2
+theme_override_constants/separation = 0
+script = ExtResource("43_tabs")
+editor_path = NodePath("../Items")
+list_paths = Array[NodePath]([NodePath("../Search"), NodePath("../QuestionsScroll")])
+container_path = NodePath("../QuestionsScroll/QuestionsContainer")
+parents_flow_path = NodePath("../Items/ScrollData/Data/ParentsContainer/ParentsFlow")
+
+[node name="Editor" type="Button" parent="Tabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "Editor"
+
+[node name="Questions" type="Button" parent="Tabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "Questions"
+
+[node name="SFX" parent="." instance=ExtResource("14_sfx")]
+
+[node name="Voice" parent="." instance=ExtResource("15_voice")]
+
+[node name="BGM" type="AudioStreamPlayer" parent="."]
+
+[node name="MightBGM" type="AudioStreamPlayer" parent="."]
+volume_db = -60.0
+
+[node name="MightTransitions" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("AnimationLibrary_rsuri")
+
+[node name="Momentum" type="Node" parent="." node_paths=PackedStringArray("transitions")]
+script = ExtResource("16_momentum")
+transitions = NodePath("../MightTransitions")
+
+[node name="PresentUp" type="Node" parent="."]
+script = ExtResource("47_present")
+
+[connection signal="pressed" from="Items/ScrollData/Data/Question/GloballyRelevant/Reset" to="." method="_on_reset_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Question/GloballyRelevant/IncreaseLevel" to="." method="_on_increase_level_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Question/AddAlt" to="." method="_on_add_question_alt_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Open" to="." method="_on_open_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Choice" to="." method="_on_choice_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Match" to="." method="_on_match_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Table" to="." method="_on_table_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label" to="." method="_on_label_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label2" to="." method="_on_schema_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Multichoice" to="." method="_on_multichoice_pressed"]
+
+[connection signal="row_count_changed" from="Items/ScrollData/Data/Opens" to="." method="refresh_multichoice"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Ordered" to="." method="_on_ordered_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Strict" to="." method="_on_strict_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Gap" to="." method="_on_gap_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/Shuffle" to="." method="_on_shuffle_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Tag/AddTagButton" to="." method="_on_add_tag_button_pressed"]
+
+[connection signal="pressed" from="Items/ScrollData/Data/Submit" to="." method="_on_submit_pressed"]
+
+[connection signal="pressed" from="SubjectBar/Close" to="." method="_on_close_pressed"]
+
+[connection signal="text_changed" from="Search/Elements/SearchBar" to="." method="_on_search_bar_text_changed"]

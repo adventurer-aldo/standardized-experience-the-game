@@ -2,7 +2,7 @@ class_name SubjectSettings
 extends RefCounted
 
 ## A subject's own settings: whether it allows negative grading (levels 1 and 2 of the User's
-## gauge) and its own synonyms, used on top of the global ones.
+## gauge), its icon and color, and its own synonyms, used on top of the global ones.
 ##   SubjectSettings.open(self, subject)
 
 static func open(parent: Node, subject: Subject) -> Modal:
@@ -19,6 +19,8 @@ static func open(parent: Node, subject: Subject) -> Modal:
 	var note = UI.label("At negative grading levels 1 and 2 (User screen) only subjects allowing it are affected; levels 3 and 4 affect every subject.", 13, UI.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(note)
+	var look = SubjectLook.of(subject)
+	SubjectLook.build(body, look)
 	body.add_child(UI.label("Synonyms (this subject only)", 18))
 	var groups: Array = [subject.synonym_groups.duplicate()]
 	body.add_child(Synonyms.editor(subject.synonym_groups, func (parsed: Array): groups[0] = parsed))
@@ -26,6 +28,7 @@ static func open(parent: Node, subject: Subject) -> Modal:
 	modal.footer.add_child(UI.button("Save", func ():
 		subject.allows_negative_grade = allow.button_pressed
 		subject.synonym_groups = groups[0]
+		SubjectLook.apply(look, subject)
 		subject.save(false)
 		Synonyms.invalidate()
 		modal.close()))

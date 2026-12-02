@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/back_buton.gd" id="1_back"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/chevron_left.svg" id="2_chev"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/press_feedback.gd" id="3_press"]
+
+[node name="BackButon" type="Button"]
+offset_left = 32.0
+offset_top = 92.0
+offset_right = 180.0
+offset_bottom = 152.0
+focus_mode = 0
+theme_type_variation = &"BackPill"
+text = "Home"
+icon = ExtResource("2_chev")
+alignment = 0
+script = ExtResource("1_back")
+
+[node name="PressFeedback" type="Node" parent="."]
+script = ExtResource("3_press")
+pressed_scale = 0.9
+
+[connection signal="pressed" from="." to="." method="_on_pressed"]

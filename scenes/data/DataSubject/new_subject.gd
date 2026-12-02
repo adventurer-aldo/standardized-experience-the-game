@@ -9,6 +9,7 @@ func _on_button_pressed() -> void:
 	new_subject.id = Main.data.next_subject_id()
 	new_subject.title = $Title/Elements/TitleBar.text
 	new_subject.description = $Description/Elements/DescriptionBar.text
+	if has_node("Look"): SubjectLook.apply($Look.look, new_subject)
 	new_subject.create()
 	var subj = subject_scene.instantiate()
 	subj.subject_id = new_subject.id

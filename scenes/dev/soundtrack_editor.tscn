@@ -10,3 +10,174 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_editor")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.11764706, 0.14117648, 0.1882353, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Root" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Bar" type="HBoxContainer" parent="Margin/Root"]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="Margin/Root/Bar"]
+layout_mode = 2
+text = "Name"
+
+[node name="NameEdit" type="LineEdit" parent="Margin/Root/Bar"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+
+[node name="TargetPicker" type="OptionButton" parent="Margin/Root/Bar"]
+layout_mode = 2
+tooltip_text = "Where to save (and open) soundtracks"
+selected = 0
+item_count = 3
+popup/item_0/text = "Project (res://)"
+popup/item_0/id = 0
+popup/item_1/text = "User soundtracks (user://soundtracks)"
+popup/item_1/id = 1
+popup/item_2/text = "User folder (user://)"
+popup/item_2/id = 2
+
+[node name="OpenPicker" type="OptionButton" parent="Margin/Root/Bar"]
+layout_mode = 2
+tooltip_text = "Open a soundtrack saved there"
+
+[node name="FileLabel" type="Label" parent="Margin/Root/Bar"]
+layout_mode = 2
+text = "File name"
+
+[node name="FileEdit" type="LineEdit" parent="Margin/Root/Bar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "default_soundtrack"
+placeholder_text = "default_soundtrack"
+
+[node name="Load" type="Button" parent="Margin/Root/Bar"]
+layout_mode = 2
+text = "Load"
+
+[node name="Save" type="Button" parent="Margin/Root/Bar"]
+layout_mode = 2
+text = "Save"
+
+[node name="Pause" type="Button" parent="Margin/Root/Bar"]
+layout_mode = 2
+text = "❚❚ Pause"
+
+[node name="Stop" type="Button" parent="Margin/Root/Bar"]
+layout_mode = 2
+text = "■ Stop"
+
+[node name="FileWarning" type="Label" parent="Margin/Root"]
+modulate = Color(1, 0.8, 0.4, 1)
+layout_mode = 2
+
+[node name="Status" type="Label" parent="Margin/Root"]
+modulate = Color(0.62352943, 0.827451, 1, 1)
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Root"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Margin/Root/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Templates" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="GroupHeader" type="Label" parent="Templates"]
+modulate = Color(1, 0.7137255, 0, 1)
+layout_mode = 0
+theme_override_font_sizes/font_size = 26
+text = "Group"
+
+[node name="Category" type="PanelContainer" parent="Templates"]
+layout_mode = 0
+
+[node name="Box" type="VBoxContainer" parent="Templates/Category"]
+layout_mode = 2
+
+[node name="Head" type="HBoxContainer" parent="Templates/Category/Box"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Templates/Category/Box/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Category"
+
+[node name="Add" type="Button" parent="Templates/Category/Box/Head"]
+layout_mode = 2
+text = "+ Add track"
+
+[node name="Silent" type="Label" parent="Templates/Category/Box"]
+modulate = Color(1, 1, 1, 0.5)
+layout_mode = 2
+text = "Silent."
+
+[node name="Track" type="HFlowContainer" parent="Templates"]
+layout_mode = 0
+
+[node name="Remove" type="Button" parent="Templates/Track"]
+layout_mode = 2
+tooltip_text = "Remove this track"
+text = "✕"
+
+[node name="Field" type="HBoxContainer" parent="Templates"]
+layout_mode = 0
+
+[node name="Label" type="Label" parent="Templates/Field"]
+layout_mode = 2
+text = "Track"
+
+[node name="Picker" type="OptionButton" parent="Templates/Field"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+clip_text = true
+
+[node name="Play" type="Button" parent="Templates/Field"]
+layout_mode = 2
+tooltip_text = "Preview"
+text = "▶"
+
+[node name="Preview" type="AudioStreamPlayer" parent="."]
+
+[node name="OverwriteDialog" type="ConfirmationDialog" parent="."]
+title = "Overwrite?"
+
+[connection signal="text_changed" from="Margin/Root/Bar/NameEdit" to="." method="_on_name_changed"]
+[connection signal="item_selected" from="Margin/Root/Bar/TargetPicker" to="." method="_on_target_selected"]
+[connection signal="item_selected" from="Margin/Root/Bar/OpenPicker" to="." method="_on_open_selected"]
+[connection signal="text_changed" from="Margin/Root/Bar/FileEdit" to="." method="_on_file_name_changed"]
+[connection signal="pressed" from="Margin/Root/Bar/Load" to="." method="load_soundtrack"]
+[connection signal="pressed" from="Margin/Root/Bar/Save" to="." method="save_soundtrack"]
+[connection signal="pressed" from="Margin/Root/Bar/Pause" to="." method="toggle_pause"]
+[connection signal="pressed" from="Margin/Root/Bar/Stop" to="." method="stop_preview"]
+[connection signal="confirmed" from="OverwriteDialog" to="." method="_on_overwrite_confirmed"]

@@ -21,6 +21,8 @@ enum Status { NONE, RIGHT, WRONG, GHOST }
 const CORNERS = [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
 const MARGIN = 12.0
 const NODE_GUESS_SIZE = Vector2(190, 56)
+## Phones get finger-sized handles and fields (1 on PC).
+static var K:= UI.TYPE_SCALE
 
 var nodes: Array = []
 ## Correction-only nodes: [{"node": SchemaNode, "from": SchemaNode or null}]
@@ -68,8 +70,8 @@ class SchemaNode extends Control:
 		for i in range(1, texts.size()): add_alt(str(texts[i]))
 		for corner in 4:
 			var plus = AnswerCheck.make_button("+", "Add a linked node")
-			plus.custom_minimum_size = Vector2(22, 22)
-			plus.add_theme_font_size_override("font_size", 12)
+			plus.custom_minimum_size = Vector2(22, 22) * SchemaBoard.K
+			plus.add_theme_font_size_override("font_size", int(12 * SchemaBoard.K))
 			plus.pressed.connect(func (): board.add_linked(self, corner))
 			add_child(plus)
 			corner_buttons.push_back(plus)
@@ -101,8 +103,9 @@ class SchemaNode extends Control:
 		if !is_instance_valid(body): return
 		body.reset_size()
 		size = body.size
-		var corner_size = Vector2(22, 22)
-		var spots = [Vector2(-11, -11), Vector2(size.x - 11, -11), Vector2(-11, size.y - 11), Vector2(size.x - 11, size.y - 11)]
+		var corner_size = Vector2(22, 22) * SchemaBoard.K
+		var h = 11.0 * SchemaBoard.K
+		var spots = [Vector2(-h, -h), Vector2(size.x - h, -h), Vector2(-h, size.y - h), Vector2(size.x - h, size.y - h)]
 		for i in 4:
 			corner_buttons[i].size = corner_size
 			corner_buttons[i].position = spots[i]
@@ -142,6 +145,7 @@ class SchemaNode extends Control:
 			board.queue_redraw()
 
 func _ready() -> void:
+	min_height *= K
 	custom_minimum_size.y = maxf(custom_minimum_size.y, min_height)
 	clip_contents = false
 	if nodes.is_empty(): set_data([])
@@ -149,7 +153,7 @@ func _ready() -> void:
 
 func _on_resized() -> void:
 	if !_root_placed && nodes.size() == 1 && size.x > 0:
-		nodes[0].center = Vector2(size.x / 2.0, 50)
+		nodes[0].center = Vector2(size.x / 2.0, 50 * K)
 		_root_placed = true
 	queue_redraw()
 
@@ -165,7 +169,7 @@ func make_edit(placeholder: String) -> LineEdit:
 		edit.add_theme_color_override("font_uneditable_color", Color.BLACK)
 		edit.add_theme_color_override("font_placeholder_color", Color(0.3, 0.3, 0.4, 0.6))
 		edit.add_theme_stylebox_override("normal", AnswerCheck.box(Color(1, 1, 1, 0.6), Color(0, 0, 0, 0.2), 1, 4))
-	edit.custom_minimum_size.x = 120
+	edit.custom_minimum_size.x = 120 * K
 	edit.expand_to_text_length = true
 	edit.text_changed.connect(func (_t): changed.emit())
 	return edit
@@ -184,8 +188,8 @@ func make_node(texts: Array, parent: SchemaNode, at: Vector2) -> SchemaNode:
 
 func add_linked(from: SchemaNode, corner: int) -> SchemaNode:
 	var direction: Vector2 = CORNERS[corner]
-	var desired = from.center + direction * Vector2(from.size.x / 2.0 + 70, from.size.y / 2.0 + 45)
-	var node = make_node([""], from, find_free_center(desired, NODE_GUESS_SIZE))
+	var desired = from.center + direction * Vector2(from.size.x / 2.0 + 70 * K, from.size.y / 2.0 + 45 * K)
+	var node = make_node([""], from, find_free_center(desired, NODE_GUESS_SIZE * K))
 	node.main_edit.call_deferred("grab_focus")
 	changed.emit()
 	return node

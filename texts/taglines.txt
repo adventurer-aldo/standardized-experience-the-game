@@ -1,0 +1,4 @@
+# One tagline per line; the intro picks one at random. Lines starting with # are skipped.
+Level up your learning.
+Time to upgrade the brain.
+Crunch time?

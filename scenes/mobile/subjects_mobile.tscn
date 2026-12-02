@@ -1,339 +1,355 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://c3mpixccswrpu" path="res://scenes/data/data_subject.gd" id="1_wvhfd"]
-[ext_resource type="PackedScene" uid="uid://bnpmo674alohx" path="res://scenes/data/DataSubject/subject.tscn" id="2_8o7ef"]
-[ext_resource type="Script" uid="uid://cfmywd6m7sh1q" path="res://scenes/data/DataSubject/subjects_container.gd" id="2_k41un"]
-[ext_resource type="Texture2D" uid="uid://ejk8mymsv7ff" path="res://graphics/mainpattern.png" id="2_ylpgf"]
-[ext_resource type="Texture2D" uid="uid://db7qe8840obw7" path="res://graphics/grad.png" id="3_buabq"]
-[ext_resource type="PackedScene" uid="uid://bg238dkkbuae" path="res://scenes/data/back_buton.tscn" id="3_y345i"]
-[ext_resource type="FontFile" uid="uid://b5hv4vumrlxlb" path="res://fonts/ContinuumMedium.ttf" id="4_hiay8"]
-[ext_resource type="Script" uid="uid://bgqglerkcylxx" path="res://addons/SmoothScroll/smooth_scroll_container.gd" id="4_y345i"]
-[ext_resource type="Script" uid="uid://b7h0k2h2qwlqv" path="res://addons/SmoothScroll/scroll_damper/expo_scroll_damper.gd" id="5_ob4f8"]
-[ext_resource type="Texture2D" uid="uid://dgsrudcioj334" path="res://graphics/icons/books-medical.svg" id="5_y345i"]
-[ext_resource type="PackedScene" uid="uid://cem6uvu73l4bp" path="res://scenes/data/DataSubject/new_subject.tscn" id="7_ob4f8"]
-[ext_resource type="Texture2D" uid="uid://b4mjun0mwc3lt" path="res://graphics/icons/magnifying-glass.svg" id="9_ulao1"]
-[ext_resource type="FontFile" uid="uid://djqlkih7hivms" path="res://fonts/DMSans-Bold.ttf" id="10_4k6aa"]
-[ext_resource type="PackedScene" uid="uid://bg7bp0isxc8bv" path="res://scenes/user_display/user.tscn" id="14_y345i"]
+[ext_resource type="Script" path="res://scenes/data/data_subject.gd" id="1_library"]
+[ext_resource type="Theme" path="res://themes/mobile.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/aurora.gd" id="3_aurora"]
+[ext_resource type="PackedScene" path="res://scenes/mobile/ui/nav_back.tscn" id="4_back"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/large_title.gd" id="5_title"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/search.svg" id="6_search"]
+[ext_resource type="Script" path="res://addons/SmoothScroll/smooth_scroll_container.gd" id="7_smooth"]
+[ext_resource type="Script" path="res://addons/SmoothScroll/scroll_damper/expo_scroll_damper.gd" id="8_damper"]
+[ext_resource type="Script" path="res://scenes/data/DataSubject/subjects_container.gd" id="9_container"]
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/subject_card_mobile.tscn" id="10_card"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/stagger_in.gd" id="11_stagger"]
+[ext_resource type="PackedScene" path="res://scenes/mobile/library/new_subject_mobile.tscn" id="12_new"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/plus.svg" id="13_plus"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/press_feedback.gd" id="14_press"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/adopt_button.gd" id="15_adopt"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/photo.svg" id="16_photo"]
+[ext_resource type="Material" path="res://materials/frosted.tres" id="18_frost"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hbpdo"]
-bg_color = Color(0.90513396, 0.9369275, 0.9893057, 1)
-border_width_bottom = 333
-border_color = Color(0.732702, 0.7801281, 0.84668916, 1)
-border_blend = true
+[sub_resource type="Resource" id="Resource_wheel"]
+script = ExtResource("8_damper")
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fojjr"]
-bg_color = Color(1, 1, 1, 0.5254902)
-border_width_left = 10
-border_width_top = 10
-border_width_right = 10
-border_width_bottom = 10
-border_color = Color(1, 1, 1, 1)
-border_blend = true
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
+[sub_resource type="Resource" id="Resource_drag"]
+script = ExtResource("8_damper")
 
-[sub_resource type="LabelSettings" id="LabelSettings_ylpgf"]
-font = ExtResource("4_hiay8")
-font_size = 30
-font_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
-outline_size = 1
-outline_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_list"]
+content_margin_left = 32.0
+content_margin_top = 284.0
+content_margin_right = 32.0
+content_margin_bottom = 200.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y345i"]
-bg_color = Color(0, 0.85, 0.45333332, 1)
-border_width_left = 10
-border_width_top = 10
-border_width_right = 10
-border_width_bottom = 10
-border_blend = true
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hairline"]
+bg_color = Color(0.23529412, 0.23529412, 0.2627451, 0.16)
 
-[sub_resource type="LabelSettings" id="LabelSettings_wphfj"]
-font = ExtResource("10_4k6aa")
-outline_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_add"]
+bg_color = Color(0, 0.47843137, 1, 1)
+corner_radius_top_left = 36
+corner_radius_top_right = 36
+corner_radius_bottom_right = 36
+corner_radius_bottom_left = 36
+corner_detail = 12
+shadow_color = Color(0, 0.47843137, 1, 0.3)
+shadow_size = 14
+shadow_offset = Vector2(0, 6)
 
-[sub_resource type="Animation" id="Animation_ob4f8"]
+[sub_resource type="Animation" id="Animation_reset"]
 length = 0.001
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath(".:position")
+tracks/0/path = NodePath(".:anchor_left")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(0, 70)]
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:anchor_right")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
 }
 
-[sub_resource type="Animation" id="Animation_wphfj"]
+[sub_resource type="Animation" id="Animation_slide"]
 resource_name = "slide_out"
-length = 0.3
+length = 0.5
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath(".:position")
+tracks/0/path = NodePath(".:anchor_left")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(0.2, 1),
 "update": 0,
-"values": [Vector2(0, 70), Vector2(1280, 70)]
+"values": [0.0, -1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:anchor_right")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(0.2, 1),
+"update": 0,
+"values": [1.0, 0.0]
 }
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_h1gsa"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_slides"]
 _data = {
-&"RESET": SubResource("Animation_ob4f8"),
-&"slide_out": SubResource("Animation_wphfj")
+&"RESET": SubResource("Animation_reset"),
+&"slide_out": SubResource("Animation_slide")
 }
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hbpdo"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_buabq"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_y345i"]
-
-[sub_resource type="Resource" id="Resource_wphfj"]
-script = ExtResource("5_ob4f8")
-
-[sub_resource type="Resource" id="Resource_h1gsa"]
-script = ExtResource("5_ob4f8")
-
-[node name="DataSubject" type="Control" unique_id=1013457455]
+[node name="DataSubject" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_wvhfd")
+theme = ExtResource("2_theme")
+script = ExtResource("1_library")
 
-[node name="Panel2" type="Panel" parent="." unique_id=1469547053]
+[node name="Aurora" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_hbpdo")
+mouse_filter = 2
+script = ExtResource("3_aurora")
+colors = Array[Color]([Color(0.039215688, 0.5176471, 1, 1), Color(0.36862746, 0.36078432, 0.9019608, 1), Color(0.39215687, 0.8235294, 1, 1), Color(0.7490196, 0.3529412, 0.9490196, 1)])
+strength = 0.22
 
-[node name="TextureRect" type="TextureRect" parent="." unique_id=1067526678]
-modulate = Color(0.5912317, 0.6272673, 0.6987933, 0.16078432)
+[node name="Slides" type="AnimationPlayer" parent="."]
+root_node = NodePath("../Interface")
+libraries/ = SubResource("AnimationLibrary_slides")
+
+[node name="Interface" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("2_ylpgf")
-stretch_mode = 1
+mouse_filter = 2
 
-[node name="BackButon" parent="." unique_id=791702814 instance=ExtResource("3_y345i")]
+[node name="GradientMask" type="Control" parent="Interface"]
 layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="SubjectsBanner" type="Panel" parent="." unique_id=983001645]
+[node name="SubjectsScroll" type="ScrollContainer" parent="Interface/GradientMask"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_list")
+horizontal_scroll_mode = 0
+script = ExtResource("7_smooth")
+drag_over_controls = true
+wheel_scroll_damper = SubResource("Resource_wheel")
+dragging_scroll_damper = SubResource("Resource_drag")
+allow_horizontal_scroll = false
+
+[node name="SubjectsContainer" type="GridContainer" parent="Interface/GradientMask/SubjectsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/v_separation = 24
+script = ExtResource("9_container")
+subject_packed_scene = ExtResource("10_card")
+
+[node name="StaggerIn" type="Node" parent="Interface/GradientMask"]
+script = ExtResource("11_stagger")
+target_path = NodePath("../SubjectsScroll/SubjectsContainer")
+
+[node name="LargeTitle" type="Label" parent="Interface"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 150.0
+offset_right = 560.0
+offset_bottom = 230.0
+mouse_filter = 2
+theme_type_variation = &"LargeTitle"
+text = "Library"
+
+[node name="Subtitle" type="Label" parent="Interface"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 226.0
+offset_right = 688.0
+offset_bottom = 262.0
+mouse_filter = 2
+theme_type_variation = &"Footnote"
+text = "Tap a subject to edit it. Bookmark it for your Journey."
+
+[node name="NavBar" type="Control" parent="Interface"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 156.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("5_title")
+scroll_path = NodePath("../GradientMask/SubjectsScroll")
+large_title_path = NodePath("../LargeTitle")
+rides = Array[NodePath]([NodePath("../Subtitle")])
+compact_title_path = NodePath("Compact")
+bar_background_path = NodePath("Glass")
+
+[node name="Glass" type="ColorRect" parent="Interface/NavBar"]
+material = ExtResource("18_frost")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.9764706, 0.9764706, 0.98039216, 0.92)
+
+[node name="Hairline" type="Panel" parent="Interface/NavBar/Glass"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hairline")
+
+[node name="Compact" type="Label" parent="Interface/NavBar"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.0
-anchor_top = 0.0
-anchor_right = 0.0
-anchor_bottom = 0.0
-offset_left = 70.0
-offset_top = 70.0
-offset_right = 704.0
-offset_bottom = 113.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_fojjr")
-
-[node name="Label" type="Label" parent="SubjectsBanner" unique_id=313957074]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -34.0
-offset_top = -12.0
-offset_right = 34.0
-offset_bottom = 12.0
+anchor_right = 1.0
+offset_left = 200.0
+offset_top = 86.0
+offset_right = -200.0
+offset_bottom = 146.0
 grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(0, 0, 0.05490196, 1)
-text = "Subjects"
-label_settings = SubResource("LabelSettings_ylpgf")
+theme_type_variation = &"Headline"
+text = "Library"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CreateSubject" type="Button" parent="." unique_id=1318213785]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.0
-anchor_top = 0.0
-anchor_right = 0.0
-anchor_bottom = 0.0
-offset_left = 16.0
-offset_top = 124.0
-offset_right = 276.0
-offset_bottom = 167.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_y345i")
-metadata/_edit_group_ = true
+[node name="BackButon" parent="Interface" instance=ExtResource("4_back")]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 92.0
+offset_right = 180.0
+offset_bottom = 152.0
 
-[node name="HBoxContainer" type="HBoxContainer" parent="CreateSubject" unique_id=208910133]
-custom_minimum_size = Vector2(0, 38)
+[node name="Toolbar" type="PanelContainer" parent="Interface"]
+material = ExtResource("18_frost")
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -146.0
+offset_right = -16.0
+offset_bottom = -26.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"Glass"
+
+[node name="Search" type="Panel" parent="Interface"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -122.0
+offset_right = -124.0
+offset_bottom = -50.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"SearchBox"
+
+[node name="Elements" type="HBoxContainer" parent="Interface/Search"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 2.5
-offset_right = -33.0
-offset_bottom = -2.5
+offset_left = 22.0
+offset_right = -14.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 12
 
-[node name="SearchIcon" type="TextureRect" parent="CreateSubject/HBoxContainer" unique_id=1563615975]
+[node name="SearchIcon" type="TextureRect" parent="Interface/Search/Elements"]
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 size_flags_vertical = 4
-texture = ExtResource("5_y345i")
+texture = ExtResource("6_search")
 expand_mode = 1
-stretch_mode = 4
+stretch_mode = 5
 
-[node name="Label" type="Label" parent="CreateSubject/HBoxContainer" unique_id=279770839]
+[node name="SearchBar" type="LineEdit" parent="Interface/Search/Elements"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 0, 0.05490196, 1)
-text = "Create Subject"
-label_settings = SubResource("LabelSettings_wphfj")
-horizontal_alignment = 1
-vertical_alignment = 1
+size_flags_horizontal = 3
+theme_type_variation = &"SearchField"
+placeholder_text = "Search"
+clear_button_enabled = true
 
-[node name="User" parent="." unique_id=579549992 instance=ExtResource("14_y345i")]
+[node name="CreateSubject" type="Button" parent="Interface"]
 layout_mode = 1
-anchors_preset = 1
+anchors_preset = 3
 anchor_left = 1.0
+anchor_top = 1.0
 anchor_right = 1.0
-offset_left = -353.0
-offset_top = 19.0
-offset_right = 13.0
-offset_bottom = 56.0
+anchor_bottom = 1.0
+offset_left = -112.0
+offset_top = -122.0
+offset_right = -40.0
+offset_bottom = -50.0
 grow_horizontal = 0
-metadata/_edit_group_ = true
+grow_vertical = 0
+focus_mode = 0
+tooltip_text = "New subject"
+theme_type_variation = &"TileButton"
+theme_override_styles/normal = SubResource("StyleBoxFlat_add")
+theme_override_styles/hover = SubResource("StyleBoxFlat_add")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_add")
+icon = ExtResource("13_plus")
+icon_alignment = 1
 
-[node name="Slides" type="AnimationPlayer" parent="." unique_id=1769106898]
-root_node = NodePath("../Interface")
-libraries/ = SubResource("AnimationLibrary_h1gsa")
+[node name="PressFeedback" type="Node" parent="Interface/CreateSubject"]
+script = ExtResource("14_press")
+pressed_scale = 0.88
 
-[node name="Interface" type="Control" parent="." unique_id=137468685]
+[node name="NewSubject" parent="Interface" instance=ExtResource("12_new")]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.0
-anchor_right = 1.0
-anchor_top = 0.0
-anchor_bottom = 1.0
-offset_left = 0.0
-offset_top = 160.0
-offset_right = 0.0
-offset_bottom = 0.0
+anchor_left = 1.0
+anchor_right = 2.0
 
-[node name="NewSubject" parent="Interface" unique_id=1338033426 instance=ExtResource("7_ob4f8")]
-layout_mode = 1
-offset_left = -1282.0
-offset_top = -1.0
-offset_right = -1282.0
-offset_bottom = -1.0
+[node name="AdoptMediaButton" type="Node" parent="."]
+script = ExtResource("15_adopt")
+parent_path = NodePath("../Interface")
+text = ""
+icon = ExtResource("16_photo")
+place_after = NodePath("../Interface/Search")
 
-[node name="Search" type="Panel" parent="Interface" unique_id=1414286182]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.0
-anchor_right = 1.0
-anchor_top = 0.0
-anchor_bottom = 0.0
-offset_left = 16.0
-offset_top = 18.0
-offset_right = -16.0
-offset_bottom = 61.0
-custom_minimum_size = Vector2(0, 43)
-theme_override_styles/panel = SubResource("StyleBoxFlat_fojjr")
-
-[node name="Elements" type="HBoxContainer" parent="Interface/Search" unique_id=2004942913]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 6.0
-offset_right = -20.0
-offset_bottom = -6.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="SearchIcon" type="TextureRect" parent="Interface/Search/Elements" unique_id=390526881]
-modulate = Color(0.19607843, 0.1882353, 0.23137255, 1)
-layout_mode = 2
-texture = ExtResource("9_ulao1")
-expand_mode = 2
-
-[node name="SearchBar" type="LineEdit" parent="Interface/Search/Elements" unique_id=2018108568]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
-theme_override_colors/font_placeholder_color = Color(0.19431168, 0.18630001, 0.23, 0.6745098)
-theme_override_colors/caret_color = Color(0.297, 0.43010008, 0.66, 1)
-theme_override_colors/selection_color = Color(0.19607843, 0.1882353, 0.23137255, 1)
-theme_override_fonts/font = ExtResource("10_4k6aa")
-theme_override_styles/normal = SubResource("StyleBoxEmpty_hbpdo")
-theme_override_styles/read_only = SubResource("StyleBoxEmpty_buabq")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_y345i")
-placeholder_text = "Search by Title"
-caret_blink = true
-
-[node name="GradientMask" type="TextureRect" parent="Interface" unique_id=933528517]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.0
-anchor_right = 1.0
-anchor_top = 0.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 72.0
-offset_right = -16.0
-offset_bottom = -16.0
-expand_mode = 1
-stretch_mode = 0
-clip_children = 1
-texture = ExtResource("3_buabq")
-
-[node name="SubjectsScroll" type="ScrollContainer" parent="Interface/GradientMask" unique_id=1626243880]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-size_flags_vertical = 3
-follow_focus = true
-vertical_scroll_mode = 3
-script = ExtResource("4_y345i")
-wheel_scroll_damper = SubResource("Resource_wphfj")
-dragging_scroll_damper = SubResource("Resource_h1gsa")
-
-[node name="SubjectsContainer" type="GridContainer" parent="Interface/GradientMask/SubjectsScroll" unique_id=1599854834]
-columns = 1
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_constants/h_separation = 30
-theme_override_constants/v_separation = 15
-script = ExtResource("2_k41un")
-subject_packed_scene = ExtResource("2_8o7ef")
-
-[connection signal="pressed" from="CreateSubject" to="." method="_on_create_subject_pressed"]
+[connection signal="pressed" from="Interface/CreateSubject" to="." method="_on_create_subject_pressed"]
 [connection signal="text_changed" from="Interface/Search/Elements/SearchBar" to="." method="_on_search_bar_text_changed"]
 [connection signal="subject_was_focused" from="Interface/GradientMask/SubjectsScroll/SubjectsContainer" to="." method="_on_subjects_container_subject_was_focused"]
+[connection signal="pressed" from="Interface/NewSubject/Back" to="Slides" method="play_backwards" binds= ["slide_out"]]

@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/data/DataQuestion/Label/label.gd" id="1_label"]
+[ext_resource type="PackedScene" path="res://scenes/data/DataQuestion/Label/row.tscn" id="2_row"]
+[ext_resource type="Script" path="res://scenes/data/DataQuestion/Label/label_canvas.gd" id="3_canvas"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/icon_paste.svg" id="4_paste"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/icon_image.svg" id="5_image"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/icon_draw.svg" id="6_draw"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/icon_stop.svg" id="7_stop"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/icon_undo.svg" id="8_undo"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_canvas"]
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.23529412, 0.23529412, 0.2627451, 0.12)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+
+[node name="Label" type="VBoxContainer"]
+theme_override_constants/separation = 14
+script = ExtResource("1_label")
+open_row = ExtResource("2_row")
+
+[node name="ActionButtons" type="GridContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="ChooseImage" type="Button" parent="ActionButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"TintedButton"
+theme_override_font_sizes/font_size = 24
+text = "Image"
+icon = ExtResource("5_image")
+
+[node name="GetImage" type="Button" parent="ActionButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+tooltip_text = "Paste the image from the clipboard."
+text = "Paste"
+icon = ExtResource("4_paste")
+
+[node name="AddLabel" type="Button" parent="ActionButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"FilledButton"
+theme_override_font_sizes/font_size = 24
+tooltip_text = "New label. Then drag on the image to draw its area."
+text = "Label"
+icon = ExtResource("6_draw")
+
+[node name="End" type="Button" parent="ActionButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "Stop"
+icon = ExtResource("7_stop")
+
+[node name="Undo" type="Button" parent="ActionButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "Undo"
+icon = ExtResource("8_undo")
+
+[node name="Canvas" type="Control" parent="."]
+custom_minimum_size = Vector2(0, 460)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("3_canvas")
+
+[node name="CanvasFrame" type="Panel" parent="Canvas"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_canvas")
+
+[node name="LabelRows" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[connection signal="pressed" from="ActionButtons/ChooseImage" to="." method="_on_choose_image_pressed"]
+[connection signal="pressed" from="ActionButtons/GetImage" to="." method="_on_get_image_pressed"]
+[connection signal="pressed" from="ActionButtons/AddLabel" to="." method="_on_add_label_pressed"]
+[connection signal="pressed" from="ActionButtons/End" to="." method="_on_end_pressed"]
+[connection signal="pressed" from="ActionButtons/Undo" to="." method="_on_undo_pressed"]

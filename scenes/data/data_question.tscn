@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" uid="uid://bs2hklcs81hod" path="res://graphics/icons/check-to-slot.svg" id="9_m1sgt"]
 [ext_resource type="Texture2D" uid="uid://bbel83glxkp0g" path="res://graphics/icons/table.svg" id="10_i8tj4"]
 [ext_resource type="Texture2D" uid="uid://dluqto4pjdnyt" path="res://graphics/icons/diagram-project.svg" id="12_i8tj4"]
+[ext_resource type="Texture2D" path="res://graphics/icons/image-polaroid.svg" id="36_labelicon"]
 [ext_resource type="Texture2D" uid="uid://dlqk2jdwkwi31" path="res://graphics/icons/star-shooting.svg" id="12_pdx67"]
 [ext_resource type="PackedScene" uid="uid://ra0f6f4jjrpf" path="res://scenes/data/DataQuestion/parameter_button.tscn" id="13_lyehf"]
 [ext_resource type="Texture2D" uid="uid://b6bdoxexke0a0" path="res://graphics/icons/lock-a.svg" id="14_pdx67"]
@@ -32,6 +33,7 @@
 [ext_resource type="FontFile" uid="uid://djqlkih7hivms" path="res://fonts/DMSans-Bold.ttf" id="32_rsuri"]
 [ext_resource type="Script" uid="uid://dxsqf7gtfq7kn" path="res://scenes/data/momentum.gd" id="33_momentum"]
 [ext_resource type="PackedScene" uid="uid://1pdiqydklbaw" path="res://scenes/data/DataQuestion/Schema/schema.tscn" id="34_schema"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/backdrop.gd" id="35_backdrop"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_gkyu1"]
 texture = ExtResource("4_kw14r")
@@ -415,7 +417,7 @@ text = "Table"
 layout_mode = 2
 
 [node name="ImgTexture" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label/HBoxContainer" index="0"]
-texture = ExtResource("12_i8tj4")
+texture = ExtResource("36_labelicon")
 
 [node name="Label" parent="Items/ScrollData/Data/Types/M/VBoxContainer/Types/Label/HBoxContainer" index="1"]
 text = "Label"
@@ -505,16 +507,19 @@ layout_mode = 2
 
 [node name="TagsContainer" type="MarginContainer" parent="Items/ScrollData/Data" unique_id=1920290847]
 layout_mode = 2
-theme_override_constants/margin_left = 0
-theme_override_constants/margin_top = 0
-theme_override_constants/margin_right = 0
-theme_override_constants/margin_bottom = 0
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
 [node name="Background" type="Panel" parent="Items/ScrollData/Data/TagsContainer" unique_id=226252401]
 layout_mode = 2
+mouse_filter = 2
+script = ExtResource("35_backdrop")
+grow = Vector4(0, 0, 0, 0)
 
 [node name="TagsFlow" type="HFlowContainer" parent="Items/ScrollData/Data/TagsContainer" unique_id=1430181127]
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 script = ExtResource("24_gkyu1")
 tag_packed_scene = ExtResource("21_7uqtb")
@@ -556,16 +561,19 @@ text = "+"
 
 [node name="ParentsContainer" type="MarginContainer" parent="Items/ScrollData/Data" unique_id=1588194200]
 layout_mode = 2
-theme_override_constants/margin_left = 0
-theme_override_constants/margin_top = 0
-theme_override_constants/margin_right = 0
-theme_override_constants/margin_bottom = 0
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
 [node name="Background" type="Panel" parent="Items/ScrollData/Data/ParentsContainer" unique_id=450743118]
 layout_mode = 2
+mouse_filter = 2
+script = ExtResource("35_backdrop")
+grow = Vector4(0, 0, 0, 0)
 
 [node name="ParentsFlow" type="HFlowContainer" parent="Items/ScrollData/Data/ParentsContainer" unique_id=1542305048]
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 script = ExtResource("25_lyehf")
 parent_packed_scene = ExtResource("23_i4w0a")

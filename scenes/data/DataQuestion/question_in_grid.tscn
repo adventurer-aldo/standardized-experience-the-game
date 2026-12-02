@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cpdo7bx7xqye8"]
 
 [ext_resource type="Script" uid="uid://dbgvllcy3psno" path="res://scenes/data/DataQuestion/question_in_grid.gd" id="1_nnuj0"]
+[ext_resource type="Script" path="res://scenes/ui/regal_frame.gd" id="9_regal"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_sdwmh"]
 font_color = Color(0, 0, 0, 1)
@@ -74,6 +75,14 @@ text = "Edit"
 [node name="Delete" type="Button" parent="Buttons" unique_id=993666606]
 layout_mode = 2
 text = "-"
+
+[node name="Regal" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("9_regal")
+radius = 4
+cover_parent = true
+ornament_scale = 0.55
 
 [connection signal="pressed" from="Buttons/Parent" to="." method="_on_parent_pressed"]
 [connection signal="pressed" from="Buttons/Reset" to="." method="_on_reset_pressed"]

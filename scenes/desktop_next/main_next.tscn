@@ -1,0 +1,929 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
+
+[ext_resource type="Theme" path="res://themes/mobile.tres" id="2_theme"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/aurora.gd" id="3_aurora"]
+
+[ext_resource type="Texture2D" path="res://graphics/intro_overlay.png" id="4_overlay"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/today_label.gd" id="5_today"]
+
+[ext_resource type="Texture2D" path="res://graphics/LogoO.png" id="6_logo"]
+
+[ext_resource type="Texture2D" path="res://graphics/backgrounds/freestyle.png" id="7_ilust"]
+
+[ext_resource type="Script" path="res://scenes/main/quote.gd" id="8_quote"]
+
+[ext_resource type="Texture2D" path="res://graphics/mobile/sparkle.svg" id="9_sparkle"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/gradient_card.gd" id="10_card"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/press_feedback.gd" id="11_press"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/stagger_in.gd" id="12_stagger"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/joystick.svg" id="13_joystick"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/walker.svg" id="14_walker"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/books-medical.svg" id="15_books"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/arrow-right-arrow-left.svg" id="16_sync"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/mask.svg" id="17_user"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/bed-front.svg" id="18_rest"]
+
+[ext_resource type="PackedScene" path="res://scenes/voice.tscn" id="19_voice"]
+
+[ext_resource type="AudioStream" path="res://audio/sfx/cursor.ogg" id="20_cursor"]
+
+[ext_resource type="AudioStream" path="res://audio/sfx/select.ogg" id="21_select"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/collapse_when_empty.gd" id="22_collapse"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/pop_on_show.gd" id="23_pop"]
+
+[ext_resource type="Texture2D" path="res://graphics/icons/question.svg" id="24_question"]
+
+[ext_resource type="Material" path="res://materials/whiten_shader_material.tres" id="25_white"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/focus_lift.gd" id="26_focus"]
+
+[ext_resource type="Material" path="res://materials/frosted.tres" id="90_frost"]
+
+[ext_resource type="Script" path="res://scenes/desktop_next/ui/hover_lift.gd" id="30_hover"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_root"]
+
+[sub_resource type="Animation" id="Animation_scroll_reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_scroll"]
+resource_name = "scroll"
+length = 100.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 100),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(0, -1467), Vector2(-1079, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_scroll"]
+_data = {
+&"RESET": SubResource("Animation_scroll_reset"),
+&"scroll": SubResource("Animation_scroll")
+}
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hero"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+corner_detail = 14
+shadow_color = Color(0.15, 0.12, 0.35, 0.22)
+shadow_size = 34
+shadow_offset = Vector2(0, 16)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mask"]
+bg_color = Color(0.9, 0.92, 0.97, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+corner_detail = 14
+
+[sub_resource type="Gradient" id="Gradient_shade"]
+offsets = PackedFloat32Array(0.35, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0.02, 0.02, 0.1, 0.68)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_shade"]
+gradient = SubResource("Gradient_shade")
+width = 8
+height = 128
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="Animation" id="Animation_ilust_reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mask/Texture:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Mask/Texture:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_ilust_slide"]
+resource_name = "slide_in"
+length = 0.6
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mask/Texture:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.6),
+"transitions": PackedFloat32Array(0.25, 1),
+"update": 0,
+"values": [Vector2(1.14, 1.14), Vector2(1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Mask/Texture:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(0.4, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0.25), Color(1, 1, 1, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".:scale")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.6),
+"transitions": PackedFloat32Array(0.4, 0.3, 1),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(0.985, 0.985), Vector2(1, 1)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_ilust"]
+_data = {
+&"RESET": SubResource("Animation_ilust_reset"),
+&"slide_in": SubResource("Animation_ilust_slide")
+}
+
+[node name="Main" type="Panel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_root")
+script = ExtResource("1_main")
+offset_left = 300.0
+
+[node name="Aurora" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_aurora")
+colors = Array[Color]([Color(0.36862746, 0.36078432, 0.9019608, 1), Color(1, 0.21568628, 0.37254903, 1), Color(0.39215687, 0.8235294, 1, 1), Color(1, 0.8392157, 0.039215688, 1)])
+strength = 0.34
+blob_scale = 0.5
+
+[node name="Overlay" type="TextureRect" parent="."]
+modulate = Color(0.3, 0.28, 0.75, 0.07)
+layout_mode = 0
+offset_right = 3237.0
+offset_bottom = 4401.0
+mouse_filter = 2
+texture = ExtResource("4_overlay")
+stretch_mode = 1
+
+[node name="ScrollLoopAnim" type="AnimationPlayer" parent="Overlay"]
+libraries/ = SubResource("AnimationLibrary_scroll")
+
+[node name="Header" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 52.0
+offset_bottom = 168.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Today" type="Label" parent="Header"]
+layout_mode = 0
+offset_left = 58.0
+offset_right = 900.0
+offset_bottom = 34.0
+theme_type_variation = &"SectionHeader"
+text = "MONDAY, 1 DECEMBER"
+script = ExtResource("5_today")
+
+[node name="Title" type="Label" parent="Header"]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 30.0
+offset_right = 900.0
+offset_bottom = 110.0
+theme_type_variation = &"LargeTitle"
+text = "Good to see you"
+
+[node name="Logo" type="TextureRect" parent="Header"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -152.0
+offset_top = 6.0
+offset_right = -56.0
+offset_bottom = 102.0
+grow_horizontal = 0
+texture = ExtResource("6_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BGM" type="AudioStreamPlayer" parent="."]
+bus = &"BGM"
+
+[node name="Voice" parent="." instance=ExtResource("19_voice")]
+
+[node name="CursorSFX" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("20_cursor")
+
+[node name="SelectSFX" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("21_select")
+
+[node name="ChangeIlust" type="AnimationPlayer" parent="."]
+root_node = NodePath("../Outline")
+libraries/ = SubResource("AnimationLibrary_ilust")
+
+[node name="Outline" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.56
+offset_left = 56.0
+offset_top = 196.0
+offset_right = -14.0
+offset_bottom = 716.0
+grow_horizontal = 2
+pivot_offset = Vector2(420, 260)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hero")
+
+[node name="Mask" type="Panel" parent="Outline"]
+clip_children = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_mask")
+
+[node name="Texture" type="TextureRect" parent="Outline/Mask"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(420, 260)
+mouse_filter = 2
+texture = ExtResource("7_ilust")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="TextureRect" parent="Outline/Mask"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_shade")
+expand_mode = 1
+
+[node name="QuoteTag" type="HBoxContainer" parent="Outline/Mask"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -170.0
+offset_right = 600.0
+offset_bottom = -136.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Sparkle" type="TextureRect" parent="Outline/Mask/QuoteTag"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("9_sparkle")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Outline/Mask/QuoteTag"]
+layout_mode = 2
+theme_type_variation = &"OnColorCaption"
+theme_override_font_sizes/font_size = 20
+text = "THOUGHT OF THE DAY"
+
+[node name="Quote" type="Label" parent="Outline/Mask"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -132.0
+offset_right = -40.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"OnColorTitle"
+theme_override_font_sizes/font_size = 34
+text = "\"We're unprepared for every challenge we meet for the first time.\""
+vertical_alignment = 2
+autowrap_mode = 3
+text_overrun_behavior = 3
+max_lines_visible = 2
+script = ExtResource("8_quote")
+quotes = PackedStringArray("We\'re unprepared for every challenge we meet for the first time.", "The early student learns sooner.", "Each defeat is a step towards the ending.", "Don\'t wait for the challenge to get prepared for it.", "To err is to gain experience.", "With new knowledge, you don\'t study how you came to know it.", "Your own experienced knowledge is more valuable than words of others.", "Pacience and persistence are needed to create a solid mind.", "Learning is simple. We make it difficult.", "Incompetence is a feeling that can never be experienced again once you gain mastery.", "Humans are beings of knowledge and experience.", "To study is to train the mind.", "Experience is a cruel teacher. She gives the test first and the lesson afterwards.", "Being ready enough is a myth, even for the truly experienced.", "Self-esteem is irrelevant for whether you do good or bad.", "Being a genius is subjective to others\' intellect. Evolution is subjective to the growth between you and your past.", "If you\'re not leveling up, you\'re leveling down.", "Courage and bravery triumph over confidence when learning.", "You don\'t lack willpower—you lack a compelling enough reason.", "Talent is just early progress that you mistook for destiny.", "Being busy is a decision, not a circumstance.", "Overthinking is just underdoing disguised as preparation.", "Procrastination isn\'t laziness—it\'s perfectionism wearing a disguise.", "Suffering doesn\'t build character—how you interpret suffering does.", "Clarity comes from action, not contemplation.", "You don\'t struggle with the subject—you struggle with the fact that struggling is part of the subject.", "Every time you say \'I\'ll understand it later,\' you\'re choosing to misunderstand it now.", "The difference between an A and a C isn\'t intelligence. It\'s whether you started the problem set on Tuesday or Sunday.", "Cramming proves you could have learned it slowly if you\'d wanted to. You just chose panic over preparation.", "The material didn\'t get harder. You just got further behind.", "You don\'t \'not get it\'—you just haven\'t gotten it yet, and you\'re pretending that\'s permanent.", "Intelligence is what you use to avoid the work that would make you competent.", "Intelligence is subjective. Competence is not.", "Complete mastery of a challenging subject begins with reading a single sentence.", "Those who never venture outside their comfort zone never learn their ability to master skills beyond it.", "Even dust, when piled up, becomes a mountain.", "Study the old to know the new.", "Fail seven times, retry eight.", "After rain, the ground hardens.", "Only failure cures stupidity.", "Even monkeys fall from trees sometimes.", "Adversity strengthens the foundations of your knowledge.", "The more people you have, the more ideas you will get through the discussion.", "One who chases after 2 rabbits will not even catch one.", "One man’s failure is another’s lesson.", "Giving birth is easier than worrying about it.")
+
+[node name="HeroPop" type="Node" parent="Outline"]
+script = ExtResource("23_pop")
+from_scale = 0.92
+
+[node name="Base2" type="GridContainer" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+offset_left = 14.0
+offset_top = 196.0
+offset_right = -56.0
+offset_bottom = 716.0
+grow_horizontal = 2
+theme_override_constants/h_separation = 22
+theme_override_constants/v_separation = 20
+columns = 2
+anchor_left = 0.56
+
+[node name="FreestyleButton" type="Button" parent="Base2"]
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_type_variation = &"TileButton"
+
+[node name="Card" type="Panel" parent="Base2/FreestyleButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_card")
+color_a = Color(0.1882353, 0.81960785, 0.34509805, 1)
+color_b = Color(0, 0.78039217, 0.74509805, 1)
+
+[node name="Icon" type="TextureRect" parent="Base2/FreestyleButton/Card"]
+material = ExtResource("25_white")
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 70.0
+offset_bottom = 66.0
+mouse_filter = 2
+texture = ExtResource("13_joystick")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Base2/FreestyleButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -76.0
+offset_right = -14.0
+offset_bottom = -36.0
+theme_type_variation = &"OnColorTitle"
+text = "Freestyle"
+
+[node name="Desc" type="Label" parent="Base2/FreestyleButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -38.0
+offset_right = -14.0
+offset_bottom = -12.0
+theme_type_variation = &"OnColorCaption"
+text = "Play and level up"
+text_overrun_behavior = 3
+
+[node name="PressFeedback" type="Node" parent="Base2/FreestyleButton"]
+script = ExtResource("11_press")
+
+[node name="FocusLift" type="Node" parent="Base2/FreestyleButton"]
+script = ExtResource("26_focus")
+glow_color = Color(0.19, 0.82, 0.35, 0.55)
+
+[node name="HoverLift" type="Node" parent="Base2/FreestyleButton"]
+script = ExtResource("30_hover")
+lift = 1.03
+
+[node name="JourneyButton" type="Button" parent="Base2"]
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_type_variation = &"TileButton"
+
+[node name="Card" type="Panel" parent="Base2/JourneyButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_card")
+color_a = Color(1, 0.62352943, 0.039215688, 1)
+color_b = Color(1, 0.21568628, 0.37254903, 1)
+
+[node name="Icon" type="TextureRect" parent="Base2/JourneyButton/Card"]
+material = ExtResource("25_white")
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 70.0
+offset_bottom = 66.0
+mouse_filter = 2
+texture = ExtResource("14_walker")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Base2/JourneyButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -76.0
+offset_right = -14.0
+offset_bottom = -36.0
+theme_type_variation = &"OnColorTitle"
+text = "Journey"
+
+[node name="Desc" type="Label" parent="Base2/JourneyButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -38.0
+offset_right = -14.0
+offset_bottom = -12.0
+theme_type_variation = &"OnColorCaption"
+text = "A semester, for real"
+text_overrun_behavior = 3
+
+[node name="PressFeedback" type="Node" parent="Base2/JourneyButton"]
+script = ExtResource("11_press")
+
+[node name="FocusLift" type="Node" parent="Base2/JourneyButton"]
+script = ExtResource("26_focus")
+glow_color = Color(1, 0.4, 0.2, 0.55)
+
+[node name="HoverLift" type="Node" parent="Base2/JourneyButton"]
+script = ExtResource("30_hover")
+lift = 1.03
+
+[node name="SubjectsButton" type="Button" parent="Base2"]
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_type_variation = &"TileButton"
+
+[node name="Card" type="Panel" parent="Base2/SubjectsButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_card")
+
+[node name="Icon" type="TextureRect" parent="Base2/SubjectsButton/Card"]
+material = ExtResource("25_white")
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 70.0
+offset_bottom = 66.0
+mouse_filter = 2
+texture = ExtResource("15_books")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Base2/SubjectsButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -76.0
+offset_right = -14.0
+offset_bottom = -36.0
+theme_type_variation = &"OnColorTitle"
+text = "Library"
+
+[node name="Desc" type="Label" parent="Base2/SubjectsButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -38.0
+offset_right = -14.0
+offset_bottom = -12.0
+theme_type_variation = &"OnColorCaption"
+text = "Subjects & questions"
+text_overrun_behavior = 3
+
+[node name="PressFeedback" type="Node" parent="Base2/SubjectsButton"]
+script = ExtResource("11_press")
+
+[node name="FocusLift" type="Node" parent="Base2/SubjectsButton"]
+script = ExtResource("26_focus")
+glow_color = Color(0.04, 0.52, 1, 0.55)
+
+[node name="HoverLift" type="Node" parent="Base2/SubjectsButton"]
+script = ExtResource("30_hover")
+lift = 1.03
+
+[node name="SyncButton" type="Button" parent="Base2"]
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_type_variation = &"TileButton"
+
+[node name="Card" type="Panel" parent="Base2/SyncButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_card")
+color_a = Color(0.7490196, 0.3529412, 0.9490196, 1)
+color_b = Color(0.36862746, 0.36078432, 0.9019608, 1)
+
+[node name="Icon" type="TextureRect" parent="Base2/SyncButton/Card"]
+material = ExtResource("25_white")
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 70.0
+offset_bottom = 66.0
+mouse_filter = 2
+texture = ExtResource("16_sync")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Base2/SyncButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -76.0
+offset_right = -14.0
+offset_bottom = -36.0
+theme_type_variation = &"OnColorTitle"
+text = "Sync"
+
+[node name="Desc" type="Label" parent="Base2/SyncButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -38.0
+offset_right = -14.0
+offset_bottom = -12.0
+theme_type_variation = &"OnColorCaption"
+text = "Upload & download"
+text_overrun_behavior = 3
+
+[node name="PressFeedback" type="Node" parent="Base2/SyncButton"]
+script = ExtResource("11_press")
+
+[node name="FocusLift" type="Node" parent="Base2/SyncButton"]
+script = ExtResource("26_focus")
+glow_color = Color(0.75, 0.35, 0.95, 0.55)
+
+[node name="HoverLift" type="Node" parent="Base2/SyncButton"]
+script = ExtResource("30_hover")
+lift = 1.03
+
+[node name="UserButton" type="Button" parent="Base2"]
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_type_variation = &"TileButton"
+
+[node name="Card" type="Panel" parent="Base2/UserButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_card")
+color_a = Color(0.39215687, 0.8235294, 1, 1)
+color_b = Color(0.039215688, 0.5176471, 1, 1)
+
+[node name="Icon" type="TextureRect" parent="Base2/UserButton/Card"]
+material = ExtResource("25_white")
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 70.0
+offset_bottom = 66.0
+mouse_filter = 2
+texture = ExtResource("17_user")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Base2/UserButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -76.0
+offset_right = -14.0
+offset_bottom = -36.0
+theme_type_variation = &"OnColorTitle"
+text = "User"
+
+[node name="Desc" type="Label" parent="Base2/UserButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -38.0
+offset_right = -14.0
+offset_bottom = -12.0
+theme_type_variation = &"OnColorCaption"
+text = "Writing, grading, sound"
+text_overrun_behavior = 3
+
+[node name="PressFeedback" type="Node" parent="Base2/UserButton"]
+script = ExtResource("11_press")
+
+[node name="FocusLift" type="Node" parent="Base2/UserButton"]
+script = ExtResource("26_focus")
+glow_color = Color(0.39, 0.82, 1, 0.55)
+
+[node name="HoverLift" type="Node" parent="Base2/UserButton"]
+script = ExtResource("30_hover")
+lift = 1.03
+
+[node name="RestButton" type="Button" parent="Base2"]
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 2
+theme_type_variation = &"TileButton"
+
+[node name="Card" type="Panel" parent="Base2/RestButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_card")
+color_a = Color(0.5568628, 0.5568628, 0.5764706, 1)
+color_b = Color(0.28235295, 0.28235295, 0.2901961, 1)
+
+[node name="Icon" type="TextureRect" parent="Base2/RestButton/Card"]
+material = ExtResource("25_white")
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 70.0
+offset_bottom = 66.0
+mouse_filter = 2
+texture = ExtResource("18_rest")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Base2/RestButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -76.0
+offset_right = -14.0
+offset_bottom = -36.0
+theme_type_variation = &"OnColorTitle"
+text = "Rest"
+
+[node name="Desc" type="Label" parent="Base2/RestButton/Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -38.0
+offset_right = -14.0
+offset_bottom = -12.0
+theme_type_variation = &"OnColorCaption"
+text = "Take a break"
+text_overrun_behavior = 3
+
+[node name="PressFeedback" type="Node" parent="Base2/RestButton"]
+script = ExtResource("11_press")
+
+[node name="FocusLift" type="Node" parent="Base2/RestButton"]
+script = ExtResource("26_focus")
+glow_color = Color(0.4, 0.4, 0.42, 0.55)
+
+[node name="HoverLift" type="Node" parent="Base2/RestButton"]
+script = ExtResource("30_hover")
+lift = 1.03
+
+[node name="StaggerIn" type="Node" parent="Base2"]
+script = ExtResource("12_stagger")
+first_delay = 0.12
+step = 0.05
+
+[node name="PopQuizEmpty" type="PanelContainer" parent="."]
+material = ExtResource("90_frost")
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+offset_left = 56.0
+offset_top = 744.0
+offset_right = -56.0
+offset_bottom = 896.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"Glass"
+
+[node name="Row" type="HBoxContainer" parent="PopQuizEmpty"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="Badge" type="Panel" parent="PopQuizEmpty/Row"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("10_card")
+color_a = Color(1, 0.62352943, 0.039215688, 1)
+color_b = Color(1, 0.21568628, 0.37254903, 1)
+radius = 20
+shadow = false
+
+[node name="Icon" type="TextureRect" parent="PopQuizEmpty/Row/Badge"]
+material = ExtResource("25_white")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 18.0
+offset_right = -18.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("24_question")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="PopQuizEmpty/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="PopQuizEmpty/Row/Texts"]
+layout_mode = 2
+theme_type_variation = &"Headline"
+text = "Pop Quiz"
+
+[node name="Note" type="Label" parent="PopQuizEmpty/Row/Texts"]
+layout_mode = 2
+theme_type_variation = &"Footnote"
+text = "Finish a quiz and a surprise question from it will wait for you here."
+autowrap_mode = 3
+
+[node name="PopQuizSlot" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 56.0
+offset_top = 744.0
+offset_right = -56.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CollapseWhenEmpty" type="Node" parent="PopQuizSlot"]
+script = ExtResource("22_collapse")
+placeholder_path = NodePath("../../PopQuizEmpty")
+
+[connection signal="animation_finished" from="Overlay/ScrollLoopAnim" to="." method="_on_scroll_loop_anim_animation_finished"]
+
+[connection signal="focus_entered" from="Base2/FreestyleButton" to="." method="_on_freestyle_button_focus_entered"]
+
+[connection signal="pressed" from="Base2/FreestyleButton" to="." method="_on_freestyle_button_pressed"]
+
+[connection signal="focus_entered" from="Base2/JourneyButton" to="." method="_on_journey_button_focus_entered"]
+
+[connection signal="pressed" from="Base2/JourneyButton" to="." method="_on_journey_button_pressed"]
+
+[connection signal="focus_entered" from="Base2/SubjectsButton" to="." method="_on_subjects_button_focus_entered"]
+
+[connection signal="pressed" from="Base2/SubjectsButton" to="." method="_on_subjects_pressed"]
+
+[connection signal="focus_entered" from="Base2/SyncButton" to="." method="_on_sync_button_focus_entered"]
+
+[connection signal="pressed" from="Base2/SyncButton" to="." method="_on_sync_pressed"]
+
+[connection signal="focus_entered" from="Base2/UserButton" to="." method="_on_user_button_focus_entered"]
+
+[connection signal="pressed" from="Base2/UserButton" to="." method="_on_user_pressed"]
+
+[connection signal="focus_entered" from="Base2/RestButton" to="." method="_on_rest_button_focus_entered"]
+
+[connection signal="pressed" from="Base2/RestButton" to="." method="_on_exit_pressed"]

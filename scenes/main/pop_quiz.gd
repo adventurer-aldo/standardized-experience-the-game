@@ -31,13 +31,17 @@ static func pick_question() -> Question:
 func build(open_attempt_scene: PackedScene, question: Question) -> void:
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	var style = StyleBoxFlat.new()
-	style.bg_color = Color(1, 1, 1, 0.85)
-	style.set_corner_radius_all(18)
-	style.set_content_margin_all(12)
-	style.border_color = Color("0b57c3")
-	style.set_border_width_all(2)
-	add_theme_stylebox_override("panel", style)
+	if UI.IOS:
+		theme_type_variation = &"Glass" # Frosted card from the phone theme.
+		material = load("res://materials/frosted.tres")
+	else:
+		var style = StyleBoxFlat.new()
+		style.bg_color = Color(1, 1, 1, 0.85)
+		style.set_corner_radius_all(18)
+		style.set_content_margin_all(12)
+		style.border_color = Color("0b57c3")
+		style.set_border_width_all(2)
+		add_theme_stylebox_override("panel", style)
 
 	var column = VBoxContainer.new()
 	add_child(column)
@@ -45,17 +49,20 @@ func build(open_attempt_scene: PackedScene, question: Question) -> void:
 	column.add_child(head)
 	var title = Label.new()
 	title.text = "Pop Quiz"
-	title.add_theme_color_override("font_color", Color("0b57c3"))
-	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", UI.PRIMARY)
+	title.add_theme_font_size_override("font_size", int(20 * UI.TYPE_SCALE))
 	head.add_child(title)
 	var subject = Label.new()
 	subject.text = "· " + question.get_subject().title
 	subject.add_theme_color_override("font_color", Color(0.2, 0.25, 0.35, 0.7))
+	subject.add_theme_font_size_override("font_size", int(16 * UI.TYPE_SCALE))
+	subject.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	subject.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(subject)
 	hint = Label.new()
-	hint.text = "Enter to answer"
+	hint.text = "Return to answer" if UI.IOS else "Enter to answer"
 	hint.add_theme_color_override("font_color", Color(0.2, 0.25, 0.35, 0.5))
+	hint.add_theme_font_size_override("font_size", int(14 * UI.TYPE_SCALE))
 	head.add_child(hint)
 
 	var scroll = ScrollContainer.new()

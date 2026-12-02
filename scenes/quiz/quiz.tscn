@@ -15,6 +15,8 @@
 [ext_resource type="PackedScene" uid="uid://bcekw6rjg6bgo" path="res://scenes/quiz/rush_animation.tscn" id="14_wytnh"]
 [ext_resource type="Texture2D" uid="uid://xw8b0rwj8nqc" path="res://graphics/emb.png" id="14_xjybf"]
 [ext_resource type="Texture2D" uid="uid://uhklhtbp8h03" path="res://Pasted image.png" id="18_pr3ji"]
+[ext_resource type="PackedScene" path="res://scenes/quiz/focus_lines.tscn" id="90_focus"]
+[ext_resource type="PackedScene" path="res://scenes/quiz/ambush_intro.tscn" id="91_ambush"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wd8gu"]
 bg_color = Color(0.042929873, 0.104791515, 0.102218635, 1)
@@ -618,6 +620,9 @@ label_settings = SubResource("LabelSettings_xjybf")
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="FocusLines" parent="." instance=ExtResource("90_focus")]
+layout_mode = 1
+
 [node name="Submit" type="Button" parent="." unique_id=1345693557]
 layout_mode = 0
 offset_left = 9.0
@@ -769,6 +774,28 @@ offset_bottom = 395.0
 focus_mode = 0
 text = "End Break"
 
+[node name="Leave" type="Button" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 65.0
+offset_top = 405.0
+offset_right = 154.0
+offset_bottom = 448.0
+focus_mode = 0
+text = "Leave"
+
+[node name="Countdown" type="Label" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 10.0
+offset_top = 455.0
+offset_right = 175.0
+offset_bottom = 500.0
+theme_override_colors/font_color = Color(1, 1, 1, 0.85)
+text = "Next quiz in 0s…"
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="BreakTimer" type="Timer" parent="." unique_id=597885584]
 wait_time = 30.0
 one_shot = true
@@ -885,6 +912,9 @@ metadata/_edit_group_ = true
 [node name="AnimScare" type="AnimationPlayer" parent="SkullRush" unique_id=1583115042]
 libraries/ = SubResource("AnimationLibrary_r7au8")
 
+[node name="AmbushIntro" parent="." instance=ExtResource("91_ambush")]
+layout_mode = 1
+
 [connection signal="animation_finished" from="RushLight/Anim" to="." method="_on_anim_animation_finished"]
 [connection signal="animation_finished" from="RushArrowLoop/RushArrowAnim" to="." method="_on_rush_arrow_anim_animation_finished"]
 [connection signal="pressed" from="Submit" to="." method="_on_button_pressed"]
@@ -893,3 +923,4 @@ libraries/ = SubResource("AnimationLibrary_r7au8")
 [connection signal="pressed" from="EndBreak" to="." method="_on_end_break_pressed"]
 [connection signal="timeout" from="BreakTimer" to="." method="stop_break"]
 [connection signal="animation_finished" from="RushLoop" to="." method="_on_rush_loop_animation_finished"]
+[connection signal="pressed" from="Leave" to="." method="_on_leave_pressed"]

@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/sync/sync_hub.gd" id="1_sync"]
+
+[ext_resource type="Theme" path="res://themes/mobile.tres" id="2_theme"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/aurora.gd" id="3_aurora"]
+
+[node name="SyncHub" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_sync")
+offset_left = 300.0
+
+[node name="Background" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_aurora")
+colors = Array[Color]([Color(0.7490196, 0.3529412, 0.9490196, 1), Color(0.36862746, 0.36078432, 0.9019608, 1), Color(0.39215687, 0.8235294, 1, 1)])
+strength = 0.24
+blob_scale = 0.5
+
+[node name="Content" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_top = 56
+theme_override_constants/margin_right = 56
+theme_override_constants/margin_bottom = 40

@@ -6,6 +6,18 @@ var currently_selected_subject_id: int
 func _ready() -> void:
 	Main.wipe_out()
 	add_media_library_button()
+	# Coming back from the New Subject page: subjects made there join the list.
+	$Slides.animation_finished.connect(func (_anim): add_missing_subjects())
+
+func add_missing_subjects() -> void:
+	var container = $Interface/GradientMask/SubjectsScroll/SubjectsContainer
+	var shown = container.get_children().map(func (card): return card.get("subject_id"))
+	var missing = Main.data.get_subjects_by_last_edit().filter(func (subject): return !(subject.id in shown))
+	missing.reverse()
+	for subject in missing:
+		container.add_to_container(subject)
+		# Newest first, like the rest of the list.
+		container.move_child(container.get_child(container.get_child_count() - 1), 0)
 
 ## Opens the media library (every image, sound and video).
 func add_media_library_button() -> void:

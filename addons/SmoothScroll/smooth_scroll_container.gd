@@ -32,6 +32,10 @@ enum SCROLL_TYPE {
 @export var drag_with_mouse: bool = true
 ## Allow dragging with touch or not
 @export var drag_with_touch: bool = true
+## Phones: a drag that starts on a control which keeps the input to itself (a text field, a
+## button, a panel) still scrolls, like on iOS. The press is held back and only delivered to the
+## control if the finger lifts without moving (a tap).
+@export var drag_over_controls: bool = false
 
 @export_group("Container")
 ## Below this value, snap content to boundary
@@ -139,6 +143,7 @@ func _ready() -> void:
 	get_h_scroll_bar().mouse_entered.connect(_mouse_on_scroll_bar.bind(true))
 	get_h_scroll_bar().mouse_exited.connect(_mouse_on_scroll_bar.bind(false))
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+	sort_children.connect(_on_children_sorted)
 
 	visibility_changed.connect(_visibility_changed)
 	theme_changed.connect(_update_content_margins)
@@ -203,6 +208,108 @@ func _gui_input(event: InputEvent) -> void:
 	input_handler.process_gui_input(event)
 
 
+#region Drag Over Controls
+## A press held back over a control (see [member drag_over_controls]): where it started, the
+## latest point, and whether it turned into a scroll.
+var _held: Dictionary = {}
+## Frame in which a held press ended; its twin event (touch and emulated mouse) is dropped too.
+var _held_end_frame: int = -1
+var _replaying: bool = false
+## Finger travel before a held press becomes a scroll.
+const HELD_SLOP: float = 14.0
+
+func _input(event: InputEvent) -> void:
+	if not drag_over_controls or _replaying or _is_editor_hint: return
+	if not content_node or not is_visible_in_tree(): return
+	var is_press: bool = (event is InputEventScreenTouch and event.index == 0) \
+			or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
+	var is_motion: bool = (event is InputEventScreenDrag and event.index == 0) \
+			or (event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT)
+	if is_press:
+		if event.pressed:
+			if not _held.is_empty():
+				get_viewport().set_input_as_handled()
+				return
+			if not get_global_rect().has_point(event.position): return
+			var target: Control = _control_at(content_node, event.position)
+			if target == null or not _keeps_input(target): return
+			# A touch stops a fling; that touch is only a stop, never a tap.
+			var was_moving: bool = absf(velocity.y) > 120.0 or scrollbar_animator.has_active_scroll_tween()
+			velocity = Vector2.ZERO
+			scrollbar_animator.kill_scroll_tweens()
+			_held = {"start": event.position, "last": event.position, "dragging": false, "was_moving": was_moving}
+			get_viewport().set_input_as_handled()
+		else:
+			if _held.is_empty():
+				if Engine.get_process_frames() == _held_end_frame: get_viewport().set_input_as_handled()
+				return
+			get_viewport().set_input_as_handled()
+			_release_held()
+	elif is_motion and not _held.is_empty():
+		get_viewport().set_input_as_handled()
+		_held.last = event.position
+		var travel: Vector2 = event.position - _held.start
+		if not _held.dragging:
+			if absf(travel.y) < HELD_SLOP or absf(travel.y) < absf(travel.x): return
+			_held.dragging = true
+			_held.origin = event.position.y
+			input_handler.content_dragging = true
+			input_handler.is_in_deadzone = false
+			scroll_damper = dragging_scroll_damper
+			last_scroll_type = SCROLL_TYPE.DRAG
+			input_handler.init_drag_temp_data()
+			set_process(true)
+		input_handler.drag_temp_data[1] = event.position.y - _held.origin
+		handle_content_dragging()
+
+
+func _release_held() -> void:
+	var held: Dictionary = _held
+	_held = {}
+	_held_end_frame = Engine.get_process_frames()
+	if held.dragging:
+		input_handler.content_dragging = false
+		input_handler.is_in_deadzone = false
+		set_process(true)
+		return
+	if held.was_moving: return
+	# A tap: deliver it now, press and release where the finger was.
+	_replaying = true
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		click.position = held.start
+		click.global_position = held.start
+		get_viewport().push_input(click, true)
+	_replaying = false
+
+
+## The top-most control under [param point] inside [param control] that takes mouse input.
+func _control_at(control: Control, point: Vector2) -> Control:
+	if not control.is_visible_in_tree(): return null
+	for i: int in range(control.get_child_count() - 1, -1, -1):
+		var child: Node = control.get_child(i)
+		if child is Control and not child is ScrollBar:
+			var hit: Control = _control_at(child, point)
+			if hit != null: return hit
+	if control.mouse_filter != Control.MOUSE_FILTER_IGNORE and control.get_global_rect().has_point(point):
+		return control
+	return null
+
+
+## Whether input on [param target] stops before reaching this container (so the built-in
+## dragging never sees it).
+func _keeps_input(target: Control) -> bool:
+	var node: Node = target
+	while node != null and node != self:
+		if node is Control and node.mouse_filter == Control.MOUSE_FILTER_STOP: return true
+		node = node.get_parent()
+	return false
+#endregion
+
+
 ## Scrolls to ensure the newly focused [param control] is visible when focus changes.
 func _on_focus_changed(control: Control) -> void:
 	if follow_focus and _startup_done:
@@ -241,13 +348,39 @@ func _update_content_margins() -> void:
 			_base_offset = ScrollLayout.calculate_initial_offset(content_margins)
 			pos = Vector2.ZERO
 		else:
-			# Capture new baseline offset from layout; rendering uses _base_offset + pos
-			_base_offset = ScrollLayout.calculate_base_offset(content_node, pos)
+			# Baseline offset; rendering uses _base_offset + pos
+			_base_offset = _layout_offset()
 		
 		if not _startup_done:
 			velocity = Vector2.ZERO
 	
 	call_deferred("_end_margin_init")
+
+
+## Where the container lays its child out when nothing is scrolled. On a scrolling axis that is
+## the panel's content margin. It used to be read back from the child's position, but a re-sort
+## (the content grew while typing) places the child by Godot's own scroll bar, whose value gets
+## clamped to stale limits; the error was then baked in for good, so the page drifted: empty
+## room above the top, and the end out of reach.
+func _layout_offset() -> Vector2:
+	var offset := Vector2(content_margins.x, content_margins.y)
+	var spare: Vector2 = ScrollLayout.get_spare_size(self, content_margins)
+	# An axis that doesn't scroll may still be centered by size flags: keep what the layout did.
+	if content_node.size.x * content_node.scale.x <= spare.x:
+		offset.x = content_node.position.x - pos.x
+	if content_node.size.y * content_node.scale.y <= spare.y:
+		offset.y = content_node.position.y - pos.y
+	return offset
+
+
+## After every re-sort, puts the child back where the scroll says it is (the sort placed it by
+## the built-in scroll bar) and wakes up so the bounds are enforced if the content shrank.
+func _on_children_sorted() -> void:
+	if _is_editor_hint or not content_node: return
+	if _initializing_margins: return
+	_base_offset = _layout_offset()
+	content_node.position = _base_offset + pos
+	set_process(true)
 
 
 ## Finalizes margin initialization by resetting the initializing flag.

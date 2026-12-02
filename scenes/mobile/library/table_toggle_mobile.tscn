@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/data/DataQuestion/Table/editable_button.gd" id="1_toggle"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_given"]
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.23529412, 0.23529412, 0.2627451, 0.18)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_asked"]
+bg_color = Color(0, 0.47843137, 1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.5)
+
+[node name="EditableButton" type="Button"]
+custom_minimum_size = Vector2(0, 52)
+size_flags_vertical = 3
+focus_mode = 0
+theme_override_colors/font_color = Color(0.23529412, 0.23529412, 0.2627451, 0.45)
+theme_override_colors/font_hover_color = Color(0.23529412, 0.23529412, 0.2627451, 0.45)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_given")
+theme_override_styles/hover = SubResource("StyleBoxFlat_given")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_asked")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_asked")
+theme_override_styles/focus = SubResource("StyleBoxFlat_given")
+toggle_mode = true
+text = "Ask"
+script = ExtResource("1_toggle")
+
+[connection signal="pressed" from="." to="." method="_on_pressed"]

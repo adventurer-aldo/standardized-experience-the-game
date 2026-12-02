@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://sh2qms5hxqx3" path="res://scenes/data/DataQuestion/OpensChoice/opens_row.gd" id="1_nbjlh"]
 [ext_resource type="PackedScene" uid="uid://caiqur14kros3" path="res://scenes/data/DataQuestion/OpensChoice/opens_alt_set.tscn" id="2_arib2"]
+[ext_resource type="Texture2D" path="res://graphics/mobile/icon_alt.svg" id="3_alt"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eoayo"]
 bg_color = Color(0.00784314, 0.313726, 0.764706, 1)
@@ -76,8 +77,11 @@ layout_mode = 2
 focus_mode = 0
 shortcut_context = NodePath("../../..")
 theme_override_styles/normal = SubResource("StyleBoxFlat_eoayo")
+theme_override_constants/icon_max_width = 20
 shortcut = SubResource("Shortcut_826cn")
-text = "Alt"
+tooltip_text = "Another accepted way to write this answer (Alt +)"
+icon = ExtResource("3_alt")
+icon_alignment = 1
 
 [node name="AddImage" type="Button" parent="Answer/Set" unique_id=1177977849]
 visible = false

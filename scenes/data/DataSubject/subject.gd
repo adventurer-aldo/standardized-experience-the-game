@@ -33,6 +33,21 @@ func refresh() -> void:
 	var int_level = int((subject.experience / maximum) * 15) + 1
 	set_progress(amount_of_questions * int_level, subject.experience)
 	set_bookmark(subject.is_journey_eligible)
+	show_look(subject)
+
+## Its icon and colors (see SubjectLook); the phone card's icon tile repaints itself.
+func show_look(subject: Subject) -> void:
+	var tile = get_node_or_null("M/Elements/Quick/MTitle/M/Name/Icon")
+	if tile != null && tile.has_method("recolor"):
+		tile.recolor()
+		return
+	var image = get_node_or_null("M/Elements/Quick/MTitle/M/Name/Icon/Inner/Image")
+	if image is TextureRect: SubjectLook.show_icon(image, subject)
+	var inner = get_node_or_null("M/Elements/Quick/MTitle/M/Name/Icon/Inner")
+	if inner is Panel && subject.has_color():
+		var style = inner.get_theme_stylebox("panel").duplicate()
+		if style is StyleBoxFlat: style.bg_color = subject.color
+		inner.add_theme_stylebox_override("panel", style)
 
 func set_bookmark(to: bool) -> void:
 	$Bookmark/Filler.visible = to
@@ -45,6 +60,9 @@ func set_description(to: String) -> void:
 
 func set_level(to: int) -> void:
 	$M/Elements/Quick/Level.text = "Lv. " + str(clamp(to, 0, 15))
+	# Subjects run to level 15; their ornaments (RegalFrame) to 10.
+	var regal = get_node_or_null("Regal")
+	if regal != null: regal.experience = roundi(clampi(to, 0, 15) * 10.0 / 15.0)
 
 func set_questions_size(to: int) -> void:
 	var res:= str(to) + " Question"

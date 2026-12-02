@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/journey/journey.gd" id="1_journey"]
+
+[ext_resource type="Theme" path="res://themes/mobile.tres" id="2_theme"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/aurora.gd" id="3_aurora"]
+
+[ext_resource type="Script" path="res://scenes/mobile/ui/today_label.gd" id="5_today"]
+
+[node name="Journey" type="ColorRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+color = Color(1, 1, 1, 0)
+script = ExtResource("1_journey")
+offset_left = 300.0
+
+[node name="Aurora" type="Control" parent="."]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_aurora")
+colors = Array[Color]([Color(1, 0.62352943, 0.039215688, 1), Color(1, 0.21568628, 0.37254903, 1), Color(0.7490196, 0.3529412, 0.9490196, 1), Color(1, 0.8392157, 0.039215688, 1)])
+strength = 0.26
+blob_scale = 0.5
+
+[node name="Today" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -620.0
+offset_top = 80.0
+offset_right = -56.0
+offset_bottom = 114.0
+grow_horizontal = 0
+theme_type_variation = &"SectionHeader"
+text = "TUESDAY, 1 DECEMBER"
+horizontal_alignment = 2
+script = ExtResource("5_today")
+
+[node name="Label" type="Label" parent="."]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 52.0
+offset_right = 1000.0
+offset_bottom = 134.0
+theme_type_variation = &"LargeTitle"
+text = "Journey"
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="."]

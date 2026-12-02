@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://dl0q3py1kbiyw" path="res://graphics/icons/pen-line.svg" id="1_hnqbc"]
 [ext_resource type="FontFile" uid="uid://djqlkih7hivms" path="res://fonts/DMSans-Bold.ttf" id="2_a1gyi"]
 [ext_resource type="PackedScene" uid="uid://bnpmo674alohx" path="res://scenes/data/DataSubject/subject.tscn" id="2_gjqeu"]
+[ext_resource type="Script" path="res://scenes/ui/look_button.gd" id="9_look"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fojjr"]
 bg_color = Color(1, 1, 1, 0.5254902)
@@ -379,5 +380,22 @@ offset_bottom = 338.0
 theme_override_fonts/font = ExtResource("2_a1gyi")
 theme_override_styles/normal = SubResource("StyleBoxFlat_63mw6")
 text = "Submit"
+
+[node name="Back" type="Button" parent="."]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 30.0
+offset_right = 200.0
+offset_bottom = 70.0
+text = "← Library"
+
+[node name="Look" type="Button" parent="."]
+layout_mode = 0
+offset_left = 210.0
+offset_top = 30.0
+offset_right = 400.0
+offset_bottom = 70.0
+text = "Icon & Color…"
+script = ExtResource("9_look")
 
 [connection signal="pressed" from="Button" to="." method="_on_button_pressed"]

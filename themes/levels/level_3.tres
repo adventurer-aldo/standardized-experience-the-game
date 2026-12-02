@@ -1,3 +1,90 @@
 [gd_resource type="Theme" format=3]
 
+[sub_resource type="StyleBoxFlat" id="badge"]
+content_margin_left = 30.0
+content_margin_top = 16.0
+content_margin_right = 30.0
+content_margin_bottom = 16.0
+bg_color = Color(1, 0.584, 0, 0.14)
+corner_radius_top_left = 60
+corner_radius_top_right = 60
+corner_radius_bottom_right = 60
+corner_radius_bottom_left = 60
+corner_detail = 12
+
+[sub_resource type="StyleBoxFlat" id="badge_pressed"]
+content_margin_left = 30.0
+content_margin_top = 16.0
+content_margin_right = 30.0
+content_margin_bottom = 16.0
+bg_color = Color(1, 0.584, 0, 0.26)
+corner_radius_top_left = 60
+corner_radius_top_right = 60
+corner_radius_bottom_right = 60
+corner_radius_bottom_left = 60
+corner_detail = 12
+
+[sub_resource type="StyleBoxFlat" id="submit"]
+content_margin_left = 40.0
+content_margin_top = 22.0
+content_margin_right = 40.0
+content_margin_bottom = 22.0
+bg_color = Color(1, 0.55, 0, 1.0)
+corner_radius_top_left = 60
+corner_radius_top_right = 60
+corner_radius_bottom_right = 60
+corner_radius_bottom_left = 60
+corner_detail = 12
+shadow_color = Color(1, 0.55, 0, 0.3)
+shadow_size = 18
+shadow_offset = Vector2(0, 8)
+
+[sub_resource type="StyleBoxFlat" id="submit_pressed"]
+content_margin_left = 40.0
+content_margin_top = 22.0
+content_margin_right = 40.0
+content_margin_bottom = 22.0
+bg_color = Color(0.82, 0.451, 0.0, 1.0)
+corner_radius_top_left = 60
+corner_radius_top_right = 60
+corner_radius_bottom_right = 60
+corner_radius_bottom_left = 60
+corner_detail = 12
+
+[sub_resource type="StyleBoxFlat" id="chip_pressed"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(1, 0.584, 0, 0.12)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.584, 0, 1.0)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+corner_detail = 12
+
 [resource]
+; Question level look ("Dissertation"). PC nodes opt in with the Level* variations (none yet);
+; phone nodes use the Mobile* ones and ChipButton (see LevelStyle).
+MobileLevelBadge/base_type = &"Button"
+MobileLevelBadge/styles/normal = SubResource("badge")
+MobileLevelBadge/styles/hover = SubResource("badge")
+MobileLevelBadge/styles/pressed = SubResource("badge_pressed")
+MobileLevelBadge/styles/hover_pressed = SubResource("badge_pressed")
+MobileLevelText/base_type = &"Label"
+MobileLevelText/colors/font_color = Color(0.78, 0.4, 0, 1.0)
+MobileLevelSubmit/base_type = &"Button"
+MobileLevelSubmit/styles/normal = SubResource("submit")
+MobileLevelSubmit/styles/hover = SubResource("submit")
+MobileLevelSubmit/styles/pressed = SubResource("submit_pressed")
+MobileLevelSubmit/styles/hover_pressed = SubResource("submit_pressed")
+ChipButton/base_type = &"Button"
+ChipButton/colors/font_pressed_color = Color(0.78, 0.4, 0, 1.0)
+ChipButton/colors/font_hover_pressed_color = Color(0.78, 0.4, 0, 1.0)
+ChipButton/styles/pressed = SubResource("chip_pressed")
+ChipButton/styles/hover_pressed = SubResource("chip_pressed")

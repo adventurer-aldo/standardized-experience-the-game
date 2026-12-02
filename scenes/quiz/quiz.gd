@@ -12,13 +12,24 @@ var streak = 0
 
 ## Seconds without typing before a panicking quiz submits itself.
 const PATIENCE = 30.1
-## Journey Recurrence Exam: lighter panic that only starts after a while.
+## Recurrence Exam: lighter panic that starts with its ambush (Quiz.RECURRENCE_AMBUSH_SECONDS left).
 const RECURRENCE_PATIENCE = 45.0
-const RECURRENCE_PANIC_AFTER = Vector2(180.0, 420.0)
+## Exam: panic starts somewhere between 7 and 10 minutes in.
+const EXAM_PANIC_AFTER = Vector2(420.0, 600.0)
 ## Extraordinary Exam: no clock, just a patient auto-submit.
 const EXTRAORDINARY_PATIENCE = 150.0
 var patience:= PATIENCE
 var panic_delay: Timer
+## The quiz still has hidden ambush questions to bring in (cached: checking reads every question).
+var ambush_pending:= false
+## The ink ambush intro is on: no typing or clicking until its song ends.
+var ambushing:= false
+## Seconds left when the rush began; the background reddens from there to the end.
+var rush_from:= Quiz.RUSH_SECONDS
+const RUSH_TINT = 0.55
+## The time flashes red from this many seconds left (panic: of patience left).
+const TIME_WARNING = 30.0
+const PANIC_TIME_WARNING = 10.0
 
 # Extraordinary Exam
 var extraordinary_phase:= -1
@@ -50,53 +61,106 @@ func _input(event: InputEvent) -> void:
 				var skip = event is InputEventKey && event.keycode == KEY_SHIFT
 				PenMarks.speed_scale = maxf(PenMarks.speed_scale, 200.0 if skip else 5.0)
 		return
+	if ambushing:
+		var wheel = event is InputEventMouseButton && event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+		if (event is InputEventKey || event is InputEventMouseButton || event is InputEventScreenTouch) && !wheel:
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_accept"):
 		var tween = get_tree().create_tween()
 		tween.tween_property($ScrollC, "scroll_vertical", $ScrollC.scroll_vertical + 60, 0.2)
 		# $ScrollC.set_deferred("scroll_vertical", $ScrollC.scroll_vertical + 60)
 
 func _process(_delta: float) -> void:
-	if panic_mode:
-		$TimeBar.set_time_string(str(int($MightTimer.time_left)) + "s")
-	else:
-		$TimeBar.set_time_string(str(int($Timer.time_left)) + "s")
-	if $Timer.time_left <= Quiz.RUSH_SECONDS && !panic_mode && !rush_mode && !$Timer.is_stopped():
-		rush_mode = true
-		rush()
+	if !$BreakTimer.is_stopped():
+		$Countdown.text = "Next quiz in %ds…" % ceili($BreakTimer.time_left)
+	var shown_time = $MightTimer.time_left if panic_mode else $Timer.time_left
+	$TimeBar.set_time_string(str(int(shown_time)) + "s")
+	$TimeBar.set_warning(!$Timer.is_stopped() && shown_time <= (PANIC_TIME_WARNING if panic_mode else TIME_WARNING))
+	if !$Timer.is_stopped() && !rush_mode:
+		if ambush_pending && $Timer.time_left <= quiz.get_ambush_seconds():
+			rush_mode = true
+			rush()
+		elif !panic_mode && $Timer.time_left <= Quiz.RUSH_SECONDS:
+			rush_mode = true
+			rush()
+		elif recurrence_panics() && !panic_mode && $Timer.time_left <= Quiz.RECURRENCE_AMBUSH_SECONDS:
+			start_panic(true)
+	if rush_mode && !$Timer.is_stopped() && !$Timer.paused:
+		var progress = 1.0 - clampf($Timer.time_left / maxf(rush_from, 1.0), 0.0, 1.0)
+		$RushLight.color.a = RUSH_TINT * progress
 	$MightBar.value = clamp($MightTimer.time_left, 0.06, $Timer.time_left)
 
 func rush() -> void:
 	var soundtrack = Soundtrack.get_default()
-	if quiz.has_ambush_questions():
-		print("I do have ambush questions.")
+	rush_from = $Timer.time_left
+	$FocusLines.set_shown(false)
+	var ambushed = ambush_pending
+	if ambush_pending:
+		ambush_pending = false
 		var ambush = soundtrack.get_ambush(current_track) if soundtrack != null else [null, null]
 		$MightTransition.play("RESET")
 		$BGM.stop()
+		$MightBGM.stop()
 		$BGM.stream = ambush[0]
 		if $BGM.stream != null: $BGM.play()
 		$Timer.paused = true
-		$RushAnimation.play()
-		await $RushAnimation.animation_finished
-		$Blood.show()
-		for node in get_tree().get_nodes_in_group("ambush_questions"):
-			await get_tree().create_timer(0.5).timeout
-			node.show()
-			node.grab_focus()
-		if $BGM.playing:
-			await $BGM.finished
-		$RushAnimation.play_hide_dims()
-		await $RushAnimation.animation_finished
+		$MightTimer.paused = true
+		if Main.data.legacy_ambush: await legacy_ambush_intro()
+		else: await ink_ambush_intro()
 		$Timer.paused = false
+		$MightTimer.paused = false
 		$BGM.stream = ambush[1]
 	else:
 		$BGM.stream = soundtrack.get_rush(current_track) if soundtrack != null else null
 	$TimeBar.display()
-	$RushLight/Anim.play("warn")
 	if $BGM.stream != null: $BGM.play()
 	else: $BGM.stop()
 	$MightTransition.play("RESET")
 	$RushLoop.play("rush")
-	
+	# The Recurrence panics from its ambush on, over the ambush music.
+	if ambushed && recurrence_panics(): start_panic(true, true)
+
+## The old intro: the banner slides across, questions pop in, the dims slide away.
+func legacy_ambush_intro() -> void:
+	$RushAnimation.play()
+	await $RushAnimation.animation_finished
+	$Blood.show()
+	for node in ambush_attempts():
+		await get_tree().create_timer(0.5).timeout
+		node.show()
+		node.grab_focus()
+	if $BGM.playing:
+		await $BGM.finished
+	$RushAnimation.play_hide_dims()
+	await $RushAnimation.animation_finished
+
+## Ink splatters and a painted "Ambush"; then the sheet scrolls to each question as it appears.
+## Nothing can be written until the intro song ends and the dim lifts.
+func ink_ambush_intro() -> void:
+	ambushing = true
+	get_viewport().gui_release_focus()
+	await $AmbushIntro.play(Main.data.get_pen_color())
+	var revealed: Array = []
+	for node in ambush_attempts():
+		node.show()
+		await get_tree().process_frame
+		await scroll_to(node)
+		revealed.push_back(node)
+		await get_tree().create_timer(0.5).timeout
+	if $BGM.playing:
+		await $BGM.finished
+	ambushing = false
+	$AmbushIntro.lift()
+	if !revealed.is_empty() && is_instance_valid(revealed[0]): revealed[0].grab_focus()
+
+## The hidden ambush attempts, top to bottom.
+func ambush_attempts() -> Array:
+	return $ScrollC/Elements/Attempts.get_children().filter(func (a): return a.is_in_group("ambush_questions"))
+
+func recurrence_panics() -> bool:
+	return quiz.is_recurrence() && !quiz.is_extraordinary() && Main.data.panic_recurrence
+
 func _ready() -> void:
 	Main.wipe_out()
 	panic_delay = Timer.new()
@@ -115,7 +179,7 @@ func add_questions() -> void:
 
 func add_question(question: Question) -> VBoxContainer:
 	var new_attempt = open_attempt.instantiate()
-	new_attempt.next_word_hints = quiz.level == 0 || quiz.speech
+	new_attempt.next_word_hints = quiz.level in Main.data.hint_levels
 	new_attempt.speech = quiz.speech
 	new_attempt.in_journey = quiz.is_in_journey()
 	new_attempt.lock_in = quiz.is_extraordinary()
@@ -145,6 +209,7 @@ func might_increase(value: int) -> void:
 	$MightTimer.start(new_value)
 	if !rush_mode && !might_mode && $MightTimer.time_left > patience - 0.1 && has_might():
 		$MightTransition.play("might")
+		$FocusLines.set_shown(true)
 		might_mode = true
 
 ## Without a might track, fading into it would only silence the music.
@@ -152,17 +217,21 @@ func has_might() -> bool:
 	return $MightBGM.stream != null
 
 ## Panic: the might layer becomes the rush, and stopping typing for `patience` seconds submits.
-func start_panic(scary:= true) -> void:
-	if panic_mode || rush_mode || $Timer.is_stopped(): return
+## `keep_music`: panic over what's playing (the Recurrence's ambush), even mid-rush.
+func start_panic(scary:= true, keep_music:= false) -> void:
+	if panic_mode || $Timer.is_stopped() || (rush_mode && !keep_music): return
 	panic_mode = true
-	if !quiz.is_extraordinary():
-		var soundtrack = Soundtrack.get_default()
-		$MightBGM.stop()
-		$MightBGM.stream = soundtrack.get_rush(current_track) if soundtrack != null else null
-		if $MightBGM.stream != null: $MightBGM.play()
-	if has_might():
-		$MightTransition.play("might_start")
-		might_mode = true
+	$FocusLines.set_shown(false)
+	if quiz.is_recurrence(): patience = RECURRENCE_PATIENCE
+	if !keep_music:
+		if !quiz.is_extraordinary():
+			var soundtrack = Soundtrack.get_default()
+			$MightBGM.stop()
+			$MightBGM.stream = soundtrack.get_rush(current_track) if soundtrack != null else null
+			if $MightBGM.stream != null: $MightBGM.play()
+		if has_might():
+			$MightTransition.play("might_start")
+	might_mode = true
 	$MightBar.max_value = patience
 	$MightTimer.start(patience)
 	if scary:
@@ -174,9 +243,9 @@ func start_panic(scary:= true) -> void:
 	$TimeBar.display()
 	$MightBar.show()
 
-## Old freestyle exams panic from the start; in journeys that's only the Recurrence, later on.
-func panics_from_start() -> bool:
-	return quiz.level == 4 && !quiz.is_in_journey()
+## Exams panic only after a while (still within their 15 minutes, or the journey stage's end).
+func exam_panics() -> bool:
+	return quiz.level == 4 && Main.data.panic_exam
 
 # ==============================================================================
 # EXTRAORDINARY EXAM — every question; solving one brings in its children.
@@ -229,6 +298,14 @@ func redo() -> void:
 	hurry = false
 	PenMarks.speed_scale = 1.0
 	patience = PATIENCE
+	panic_delay.stop()
+	ambushing = false
+	ambush_pending = quiz.has_ambush_questions()
+	rush_from = Quiz.RUSH_SECONDS
+	$FocusLines.reset()
+	$AmbushIntro.reset()
+	$RushLight/Anim.play("RESET")
+	$TimeBar.set_warning(false)
 	$MightBar.hide()
 	if quiz.is_extraordinary():
 		update_extraordinary_phase()
@@ -241,13 +318,11 @@ func redo() -> void:
 	if quiz.is_extraordinary():
 		patience = EXTRAORDINARY_PATIENCE
 		start_panic(false)
-	elif panics_from_start():
-		start_panic(true)
-	elif quiz.is_in_journey() && quiz.journey_test == &"recurrence":
-		patience = RECURRENCE_PATIENCE
-		panic_delay.start(randf_range(RECURRENCE_PANIC_AFTER.x, RECURRENCE_PANIC_AFTER.y))
-	elif questions.size() > 0 && questions[0].hit_streak > 0 && has_might():
+	elif exam_panics() && $Timer.wait_time > EXAM_PANIC_AFTER.x + 1.0:
+		panic_delay.start(randf_range(EXAM_PANIC_AFTER.x, minf(EXAM_PANIC_AFTER.y, $Timer.wait_time - 1.0)))
+	if !panic_mode && questions.size() > 0 && questions[0].hit_streak > 0 && has_might():
 		$MightTransition.play("might_start")
+		$FocusLines.set_shown(true)
 		might_mode = true
 		$MightTimer.start(PATIENCE)
 	$RushAnimation.reset()
@@ -379,11 +454,14 @@ func fetch_apprenticeship() -> float:
 
 func _on_button_pressed() -> void:
 	if correcting || graded: return
-	if quiz.has_ambush_questions() && !rush_mode:
-		$Timer.start(Quiz.RUSH_SECONDS + 0.1)
+	if ambush_pending && !rush_mode:
+		$Timer.start(quiz.get_ambush_seconds() + 0.1)
 		return
+	if ambushing: return
 	correcting = true
 	get_viewport().gui_release_focus()
+	$FocusLines.set_shown(false)
+	$TimeBar.set_warning(false)
 
 	might_mode = false
 	rush_mode = false
@@ -420,8 +498,7 @@ func _on_button_pressed() -> void:
 	$BGM.play()
 	
 	$RushLight/Anim.play("RESET")
-	$BreakTimer.start(quiz.size() * 10.0)
-	$EndBreak.show()
+	show_break()
 	
 	# Proficiency
 	new_apprenticeship = fetch_apprenticeship() if maximum_apprenticeship > 0 else apprenticeship
@@ -520,6 +597,38 @@ func rank_grade(grade: float) -> String:
 func _on_timer_timeout() -> void:
 	_on_button_pressed()
 
+# ==============================================================================
+# BREAK — after the correction. Freestyle counts down to the next quiz (or go now, or leave);
+# a journey quiz is one shot, so it just offers the way back.
+# ==============================================================================
+func show_break() -> void:
+	$Submit.hide()
+	if quiz.is_in_journey():
+		$EndBreak.text = "Back to Journey"
+		$Countdown.hide()
+		$Leave.hide()
+		# On the phone the two share a row: alone, it takes the whole of it.
+		if Main.is_mobile(): $EndBreak.offset_left = $Leave.offset_left
+	else:
+		$EndBreak.text = "Next Quiz"
+		$BreakTimer.start(quiz.size() * 10.0)
+		$Countdown.show()
+		$Leave.show()
+	$EndBreak.show()
+
+func hide_break() -> void:
+	$Submit.show()
+	$EndBreak.hide()
+	$Leave.hide()
+	$Countdown.hide()
+
+func _on_leave_pressed() -> void:
+	$BreakTimer.stop()
+	hide_break()
+	Main.wipe_in()
+	await Main.wipe_finished
+	Main.go("journey" if quiz.is_in_journey() else "freestyle")
+
 func stop_break() -> void:
 	if quiz.is_in_journey():
 		# A journey quiz is one shot: back to the journey.
@@ -528,7 +637,7 @@ func stop_break() -> void:
 		Main.go("journey")
 		return
 	$Grade.text = ""
-	$EndBreak.hide()
+	hide_break()
 	if !make_new_quiz():
 		Main.wipe_in()
 		await Main.wipe_finished
@@ -545,6 +654,7 @@ func _on_might_timer_timeout() -> void:
 		_on_timer_timeout()
 	elif might_mode && !rush_mode:
 		$MightTransition.play("calm")
+		$FocusLines.set_shown(false)
 		might_mode = false
 		$MightTimer.wait_time = 0.06
 

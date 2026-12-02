@@ -1,4 +1,6 @@
-extends HBoxContainer
+## Answers (or choices) of the question editor. A row box on desktop; on phones a column with
+## an "Add answer" row under the answers.
+extends BoxContainer
 
 signal row_count_changed
 
@@ -10,7 +12,15 @@ var is_order_enabled:= false
 
 func _ready() -> void:
 	if start_with_row_included: _on_add_answer_pressed()
-	$Rows.child_order_changed.connect(func (): if is_inside_tree(): row_count_changed.emit())
+	$Rows.child_order_changed.connect(func ():
+		if !is_inside_tree(): return
+		row_count_changed.emit()
+		refresh_rows.call_deferred())
+
+## A lone answer can't be removed: its minus goes away until there's a second one.
+func refresh_rows() -> void:
+	for row in $Rows.get_children():
+		if row.has_method("should_delete_hide"): row.should_delete_hide()
 
 func row_count() -> int:
 	return $Rows.get_children().filter(func (row): return !row.is_queued_for_deletion()).size()
@@ -23,6 +33,7 @@ func _on_add_answer_pressed() -> void:
 	if !true_veracity && choice_mode: new_row.to_decoy()
 	if is_order_enabled: new_row.show_order()
 	$Rows.add_child(new_row)
+	if UI.IOS && is_visible_in_tree(): Motion.pop_in(new_row, 0.0, 0.96)
 	new_row.get_focus()
 
 func show_orders() -> void:
