@@ -27,6 +27,7 @@
 [ext_resource type="Material" path="res://materials/whiten_shader_material.tres" id="25_white"]
 [ext_resource type="Script" path="res://scenes/mobile/ui/focus_lift.gd" id="26_focus"]
 [ext_resource type="Material" path="res://materials/frosted.tres" id="90_frost"]
+[ext_resource type="Script" path="res://scenes/mobile/ui/status_capsule.gd" id="91_capsule"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_root"]
 
@@ -236,14 +237,26 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -120.0
-offset_top = 14.0
-offset_right = -32.0
-offset_bottom = 102.0
+offset_left = -108.0
+offset_top = 40.0
+offset_right = -40.0
+offset_bottom = 108.0
 grow_horizontal = 0
 texture = ExtResource("6_logo")
 expand_mode = 1
 stretch_mode = 5
+
+[node name="StatusCapsule" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -400.0
+offset_top = 2.0
+offset_right = -24.0
+offset_bottom = 112.0
+grow_horizontal = 0
+script = ExtResource("91_capsule")
 
 [node name="BGM" type="AudioStreamPlayer" parent="."]
 bus = &"BGM"

@@ -29,6 +29,8 @@ const VERSION = 1
 # ==============================================================================
 ## Writes the subject to DIR and returns the file's user:// path ("" if it failed).
 static func export_subject(subject_id: int) -> String:
+	# Someone else's subject (not made local) can't leave the app as a plain file.
+	if SecureStore.is_secure_subject(subject_id): return ""
 	var archive = build(subject_id)
 	if archive.is_empty(): return ""
 	DirAccess.make_dir_recursive_absolute(DIR)

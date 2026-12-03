@@ -9,6 +9,9 @@ extends Resource
 @export var birthday:= 0.0
 ## Picture shown for the player (a square PNG); "" = their initials. Set in the Welcome flow.
 @export var profile_picture_path:= ""
+## One of the default avatars instead ("default:1" … "default:10", same as the website's;
+## res://graphics/avatars/N.svg). Used when there's no profile picture.
+@export var profile_avatar:= ""
 ## The Welcome flow (scenes/welcome) runs once, on the first start.
 @export var has_welcomed:= false
 @export_category("Cloud")
@@ -19,6 +22,11 @@ extends Resource
 ## Account the app syncs with. While accounts are being tried out: admin / password.
 @export var cloud_username:= "admin"
 @export var cloud_password:= "password"
+## Set by signing in from Sync (a session token; the password isn't kept then).
+## Empty = the username/password above, sent with each request.
+@export var cloud_token:= ""
+## The signed-in account's id on the server, to tell own subjects from shared ones.
+@export var cloud_user_id:= 0
 @export_category("IDs")
 @export var last_journey_id:= 0
 @export var last_subject_id := 0
@@ -79,6 +87,9 @@ extends Resource
 ## Words that count as the same in every subject: groups like ["da", "de", "do"].
 ## A word can be in more than one group (a warning shows when editing).
 @export var synonym_groups: Array = []
+## Question editor: a new question starts with the last saved question's media ("Use from last
+## question"), until turned off. Kept between sessions.
+@export var reuse_question_media:= false
 
 enum {NORMAL = 0, RED = 1, GREEN = 2, BLUE = 3}
 enum WritingStyle {HANDWRITING = 0, LEGACY = 1}

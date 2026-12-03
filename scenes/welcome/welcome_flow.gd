@@ -7,6 +7,11 @@ extends Control
 ## Built in code; the same script serves the PC (landscape) and the phone (portrait) layout.
 
 const PICTURE_PATH = "user://profile_picture.png"
+## The website's default avatars (public/avatars), 1-5 male, 6-10 female.
+const AVATARS = 10
+
+static func avatar_path(n: int) -> String:
+	return "res://graphics/avatars/%d.svg" % n
 const PICTURE_SIZE = 512
 
 const BG = Color("f5f5f7")
@@ -51,7 +56,7 @@ var photo_continue: Button
 var photo_skip: Button
 var done_title: Label
 var done_note: Label
-var picture: ImageTexture
+var picture: Texture2D
 var busy:= false
 
 func _ready() -> void:
@@ -337,7 +342,7 @@ func build_photo() -> Control:
 	var parts = column(12)
 	var box: VBoxContainer = parts[1]
 	box.add_child(title("Add a profile picture"))
-	box.add_child(text_label("It stays on this device. Pick one now, or skip it and add one later.", 17, SUBTLE))
+	box.add_child(text_label("It stays on this device. Pick a photo or a character, or skip it for now.", 17, SUBTLE))
 	box.add_child(gap(20))
 
 	var holder = Control.new()
@@ -363,6 +368,25 @@ func build_photo() -> Control:
 	holder.add_child(avatar_image)
 	box.add_child(centered(holder))
 	box.add_child(centered(link_button("Choose Photo…", pick_picture)))
+	box.add_child(text_label("or pick a character", 14, SUBTLE))
+	var choices = HFlowContainer.new()
+	choices.alignment = FlowContainer.ALIGNMENT_CENTER
+	choices.add_theme_constant_override("h_separation", int(8 * s))
+	choices.add_theme_constant_override("v_separation", int(8 * s))
+	for i in range(1, AVATARS + 1):
+		var choice = TextureButton.new()
+		choice.texture_normal = load(avatar_path(i))
+		choice.ignore_texture_size = true
+		choice.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		choice.custom_minimum_size = Vector2.ONE * 46 * s
+		choice.tooltip_text = "Character %d" % i
+		choice.pressed.connect(use_avatar.bind(i))
+		choice.mouse_entered.connect(func ():
+			choice.pivot_offset = choice.size / 2.0
+			create_tween().tween_property(choice, "scale", Vector2.ONE * 1.1, 0.15))
+		choice.mouse_exited.connect(func (): create_tween().tween_property(choice, "scale", Vector2.ONE, 0.15))
+		choices.add_child(choice)
+	box.add_child(choices)
 	box.add_child(gap(14))
 	photo_continue = primary_button("Continue", func (): next())
 	box.add_child(photo_continue)
@@ -373,6 +397,9 @@ func build_photo() -> Control:
 	if !Main.data.profile_picture_path.is_empty() && FileAccess.file_exists(Main.data.profile_picture_path):
 		var image = Image.load_from_file(Main.data.profile_picture_path)
 		if image != null && !image.is_empty(): picture = ImageTexture.create_from_image(image)
+	elif Main.data.profile_avatar.begins_with("default:"):
+		var n = int(Main.data.profile_avatar.trim_prefix("default:"))
+		if n >= 1 && n <= AVATARS: picture = load(avatar_path(n))
 	refresh_avatar()
 	return parts[0]
 
@@ -415,7 +442,20 @@ func use_picture(path: String) -> void:
 		return
 	picture = ImageTexture.create_from_image(image)
 	Main.data.profile_picture_path = PICTURE_PATH
+	Main.data.profile_avatar = ""
 	Main.data.save()
+	refresh_avatar()
+	avatar_image.pivot_offset = avatar_image.size / 2.0
+	avatar_image.scale = Vector2.ONE * 0.85
+	create_tween().tween_property(avatar_image, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## A default character instead of a photo.
+func use_avatar(n: int) -> void:
+	DirAccess.remove_absolute(PICTURE_PATH)
+	Main.data.profile_picture_path = ""
+	Main.data.profile_avatar = "default:%d" % n
+	Main.data.save()
+	picture = load(avatar_path(n))
 	refresh_avatar()
 	avatar_image.pivot_offset = avatar_image.size / 2.0
 	avatar_image.scale = Vector2.ONE * 0.85
@@ -426,6 +466,7 @@ func clear_picture() -> void:
 	picture = null
 	DirAccess.remove_absolute(PICTURE_PATH)
 	Main.data.profile_picture_path = ""
+	Main.data.profile_avatar = ""
 	Main.data.save()
 	refresh_avatar()
 

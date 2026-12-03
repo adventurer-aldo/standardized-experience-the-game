@@ -691,7 +691,7 @@ grow_vertical = 2
 
 [node name="Label" type="Label" parent="ProficiencyPanel/ProficiencyV" unique_id=1974430789]
 layout_mode = 2
-text = "Proficiency"
+text = "Initiation"
 horizontal_alignment = 1
 
 [node name="XP" type="ProgressBar" parent="ProficiencyPanel/ProficiencyV" unique_id=1525125547]

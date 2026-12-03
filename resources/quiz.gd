@@ -231,7 +231,9 @@ func get_questions() -> Array[Question]:
 	var files = Array(DirAccess.get_files_at("user://quizzes/" + str(id).lpad(10, '0')))
 	var res: Array[Question] = []
 	for question_filename in files:
-		res.push_back(ResourceLoader.load("user://quizzes/" + str(id).lpad(10, '0') + "/" + question_filename))
+		var path = "user://quizzes/" + str(id).lpad(10, '0') + "/" + question_filename
+		if question_filename.ends_with(SecureStore.EXT): res.push_back(SecureStore.load_question(path))
+		else: res.push_back(ResourceLoader.load(path))
 	# Sort by attempt ID
 	res.sort_custom(func (question_a: Question, question_b: Question):
 		return question_a.attempt_index < question_b.attempt_index

@@ -32,13 +32,50 @@ static func base() -> String:
 	if Main != null && Main.data != null && !Main.data.cloud_server.is_empty(): return Main.data.cloud_server
 	return DEFAULT_SERVER
 
+## A signed-in session (Sync → Sign in) sends its token; otherwise the username/password in Data
+## go as Basic auth (admin / password while accounts are being tried out).
 static func auth_header() -> String:
+	if Main != null && Main.data != null && !Main.data.cloud_token.is_empty():
+		return "Authorization: Bearer " + Main.data.cloud_token
 	var user = "admin"
 	var password = "password"
 	if Main != null && Main.data != null:
 		user = Main.data.cloud_username
 		password = Main.data.cloud_password
 	return "Authorization: Basic " + Marshalls.utf8_to_base64("%s:%s" % [user, password])
+
+## Signs in and keeps the session token (not the password). {ok, error, user}
+static func sign_in(login: String, password: String) -> Dictionary:
+	var res = await request("/api/auth/login", HTTPClient.METHOD_POST, {"login": login, "password": password, "client": "game"})
+	if !res.ok: return {"ok": false, "error": res.error if res.get("code", 0) != 401 else "wrong username or password"}
+	Main.data.cloud_token = str(res.json.token)
+	Main.data.cloud_username = str(res.json.user.username)
+	Main.data.cloud_password = ""
+	Main.data.cloud_user_id = int(res.json.user.id)
+	Main.data.save()
+	return {"ok": true, "user": res.json.user}
+
+## Ends the session. Requests then go out as the testing account (admin / password) again.
+static func sign_out() -> void:
+	if !Main.data.cloud_token.is_empty():
+		await request("/api/auth/logout", HTTPClient.METHOD_POST, {})
+	Main.data.cloud_token = ""
+	Main.data.cloud_username = "admin"
+	Main.data.cloud_password = "password"
+	Main.data.cloud_user_id = 0
+	Main.data.last_sync_time = 0.0
+	Messenger.device = {}
+	Main.data.save()
+
+## The account behind the current credentials: {ok, user, permissions, usage, …} (GET /api/account).
+static func account() -> Dictionary:
+	var asked_as = auth_header() + "@" + base()
+	var res = await request("/api/account", HTTPClient.METHOD_GET, null, PackedStringArray(), 15.0)
+	if res.ok && res.json is Dictionary:
+		# Signed in as someone else (or switched server) meanwhile: this answer is about the old one.
+		if asked_as == auth_header() + "@" + base(): Main.data.cloud_user_id = int(res.json.user.id)
+		return {"ok": true, "info": res.json}
+	return {"ok": false, "error": res.get("error", "no answer"), "code": res.get("code", 0)}
 
 static func headers(json:= true) -> PackedStringArray:
 	var list = PackedStringArray([auth_header(), "X-Client: game"])

@@ -81,7 +81,7 @@ func _on_reset_pressed() -> void:
 	$Items/ScrollData/Data/TagsContainer/TagsFlow.reset()
 	question.id = 0
 	refresh_submit_label()
-	question.mediaset_id = 0
+	question.mediaset_id = 0 # Reset clears everything, kept media included.
 	refresh_media_preview()
 	question.created_at = 0
 	question.level_history = {}
@@ -512,7 +512,8 @@ func _on_submit_pressed() -> void:
 	reset_type_inputs()
 	question.id = 0
 	refresh_submit_label()
-	question.mediaset_id = 0
+	# "Use from last question": the next question keeps this one's media.
+	if !Main.data.reuse_question_media: question.mediaset_id = 0
 	refresh_media_preview()
 	question.hits = 0
 	question.misses = 0
@@ -540,6 +541,8 @@ func _on_close_pressed() -> void:
 const PREVIEW_HEIGHT = 200.0
 var media_button: Button
 var media_note: Label
+## "Use from last question": a pill that, when on, keeps the media for the next question.
+var reuse_button: Button
 
 func add_media_button() -> void:
 	media_button = Button.new()
@@ -558,6 +561,21 @@ func add_media_button() -> void:
 		settings_button.pressed.connect(func (): SubjectSettings.open(self, subject))
 		row.add_child(settings_button)
 		row.move_child(settings_button, media_button.get_index() + 1)
+	reuse_button = Button.new()
+	reuse_button.toggle_mode = true
+	reuse_button.focus_mode = Control.FOCUS_NONE
+	reuse_button.button_pressed = Main.data.reuse_question_media
+	reuse_button.tooltip_text = "Use from last question: new questions keep the media of the one you just saved"
+	reuse_button.toggled.connect(func (on: bool):
+		Main.data.reuse_question_media = on
+		Main.data.save()
+		refresh_reuse_badge()
+		reuse_button.pivot_offset = reuse_button.size / 2.0
+		reuse_button.scale = Vector2.ONE * 0.9
+		create_tween().tween_property(reuse_button, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	row.add_child(reuse_button)
+	row.move_child(reuse_button, media_button.get_index() + 1)
+	refresh_reuse_badge()
 	media_note = Label.new()
 	media_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	media_note.hide()
@@ -579,6 +597,29 @@ func refresh_media_preview() -> void:
 	media_note.visible = kind in ["sound", "video"]
 	media_note.text = "%s attached (#%d)" % ["♪ Sound" if kind == "sound" else "▶ Video", question.mediaset_id]
 	media_button.text = "🖼 Media ✓" if media != null else "🖼 Media"
+
+## The badge: a filled pill with a sync arrow while on (like a Bootstrap badge), a faint arrow when off.
+func refresh_reuse_badge() -> void:
+	if reuse_button == null: return
+	var on = reuse_button.button_pressed
+	reuse_button.text = "⟳ Same media" if on else "⟳"
+	var tint = UI.PRIMARY
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var style = StyleBoxFlat.new()
+		style.set_corner_radius_all(40)
+		style.content_margin_left = 12 if on else 8
+		style.content_margin_right = 12 if on else 8
+		style.content_margin_top = 3
+		style.content_margin_bottom = 3
+		style.bg_color = tint if on else Color(tint, 0.0 if state == "normal" else 0.12)
+		if !on:
+			style.border_color = Color(tint, 0.45)
+			style.set_border_width_all(1)
+		if state == "hover" && on: style.bg_color = tint.lightened(0.1)
+		reuse_button.add_theme_stylebox_override(state, style)
+	var text_color = Color.WHITE if on else tint
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		reuse_button.add_theme_color_override(c, text_color)
 
 func open_media_modal() -> void:
 	MediaPicker.open(self, question.mediaset_id, ["image", "sound", "video"], set_question_media, "Question Media")

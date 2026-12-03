@@ -36,8 +36,9 @@ func _ready() -> void:
 		DirAccess.make_dir_absolute("user://leveling_queues")
 	if !DirAccess.dir_exists_absolute("user://quizzes"):
 		DirAccess.make_dir_absolute("user://quizzes")
+	SecureStore.secure_existing()
 	begin_update()
-	pass
+	start_heartbeat()
 	for subject in data.get_subjects():
 		subject.maximum_experience = subject.size() * 15
 		subject.update_experience()
@@ -75,6 +76,8 @@ const SCENES = {
 	"quiz": ["res://scenes/quiz/quiz.tscn", "res://scenes/mobile/quiz_mobile.tscn"],
 	"journey": ["res://scenes/journey/journey.tscn", "res://scenes/mobile/journey_mobile.tscn"],
 	"sync": ["res://scenes/sync/sync_hub.tscn", "res://scenes/mobile/sync_hub_mobile.tscn"],
+	# Friends and messages (builds its own layout for PC and phone).
+	"social": ["res://scenes/social/social.tscn", "res://scenes/social/social.tscn"],
 	# First start only (builds its own layout for PC and phone).
 	"welcome": ["res://scenes/welcome/welcome_flow.tscn", "res://scenes/welcome/welcome_flow.tscn"],
 	# Pieces screens build with (not screens themselves).
@@ -110,6 +113,58 @@ func scene_path(key: String) -> String:
 ## Changes to a screen by name (see SCENES).
 func go(key: String) -> void:
 	get_tree().change_scene_to_file(scene_path(key))
+	heartbeat.call_deferred()
+
+# ==============================================================================
+# PRESENCE — tells friends this learner is around, and what they're doing (the server shows the
+# activity only to friends, and only if the learner's privacy settings allow it).
+# ==============================================================================
+const HEARTBEAT_SECONDS = 60.0
+## The online account's settings (dnd_during_quiz…), fetched once.
+var cloud_settings: Dictionary = {}
+var _heartbeat_timer: Timer
+var unread_messages:= 0
+var friend_requests:= 0
+signal social_counts_changed
+
+func start_heartbeat() -> void:
+	if Engine.is_editor_hint() || _heartbeat_timer != null: return
+	_heartbeat_timer = Timer.new()
+	_heartbeat_timer.wait_time = HEARTBEAT_SECONDS
+	_heartbeat_timer.timeout.connect(heartbeat)
+	add_child(_heartbeat_timer)
+	_heartbeat_timer.start()
+	var acc = await Cloud.account()
+	if acc.ok: cloud_settings = acc.info.get("settings", {})
+	heartbeat()
+
+## "Quiz: Biology", "Writing questions"… for friends; and Do Not Disturb during quizzes when asked.
+func current_activity() -> Dictionary:
+	var scene = get_tree().current_scene
+	var key = current_key()
+	match key:
+		"quiz":
+			var title = ""
+			if scene != null && "quiz" in scene && scene.quiz != null && scene.quiz.get_subject() != null:
+				title = scene.quiz.get_subject().title
+			var dnd = bool(cloud_settings.get("dnd_during_quiz", true))
+			return {"status": "dnd" if dnd else "online", "activity": ("Quiz: " + title) if title else "Taking a quiz"}
+		"journey": return {"status": "online", "activity": "On a journey"}
+		"library": return {"status": "online", "activity": "Writing questions"}
+		"freestyle": return {"status": "online", "activity": "Picking what to study"}
+	return {"status": "online", "activity": ""}
+
+func heartbeat() -> void:
+	if data == null || Engine.is_editor_hint(): return
+	var now = current_activity()
+	if !DisplayServer.window_is_focused() && now.status == "online": now.status = "idle"
+	now.client = "game"
+	var res = await Cloud.request("/api/people/presence", HTTPClient.METHOD_POST, now, PackedStringArray(), 15.0)
+	if res.ok && res.json is Dictionary:
+		var changed = unread_messages != int(res.json.unread_messages) || friend_requests != int(res.json.friend_requests)
+		unread_messages = int(res.json.unread_messages)
+		friend_requests = int(res.json.friend_requests)
+		if changed: social_counts_changed.emit()
 
 ## The SCENES key of the screen on show ("" when it isn't one of them).
 func current_key() -> String:
@@ -494,7 +549,11 @@ func post_questions(questions: Array) -> void:
 	_send_questions.call_deferred(questions)
 
 func _send_questions(questions: Array) -> void:
-	Cloud.send("/api/questions", HTTPClient.METHOD_POST, questions)
+	# Leveling can touch shared copies too; those stay on this device.
+	var own = questions.filter(func (q):
+		var path = "user://subjects/%s.tres" % str(int(q.get("subject_id", 0))).lpad(10, "0")
+		return !FileAccess.file_exists(path) || !data.get_subject(int(q.subject_id)).is_shared_copy())
+	if !own.is_empty(): Cloud.send("/api/questions", HTTPClient.METHOD_POST, own)
 
 func _on_http_request_request_completed(_result: int, _response_code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
 	pass

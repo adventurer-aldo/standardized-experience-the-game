@@ -162,9 +162,7 @@ static func update_users(question: Question, before: Dictionary, erased:= false)
 ## Drops users whose question is gone or no longer points here. Returns how many were dropped.
 func verify_users() -> int:
 	var kept = users.filter(func (u):
-		var path = "user://subjects/%s/%s.tres" % [str(u.subject_id).lpad(10, "0"), str(u.question_id).lpad(10, "0")]
-		if !FileAccess.file_exists(path): return false
-		var question = ResourceLoader.load(path) as Question
+		var question = SecureStore.load_any("user://subjects/%s/%s" % [str(u.subject_id).lpad(10, "0"), str(u.question_id).lpad(10, "0")])
 		return question != null && u.role in question.get_media_uses().get(id, []))
 	var dropped = users.size() - kept.size()
 	if dropped > 0:

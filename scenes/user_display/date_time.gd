@@ -1,5 +1,11 @@
 extends HBoxContainer
 
+## The player's photo or character in the bar's avatar circle (the scene's picture otherwise).
+func _ready() -> void:
+	var texture = Profile.avatar_texture()
+	var avatar = get_parent().get_node_or_null("AvatarShade/AvatarMask/AvatarTexture") as TextureRect
+	if texture != null && avatar != null: avatar.texture = texture
+
 func _process(_delta: float) -> void:
 	var date = Time.get_datetime_dict_from_system()
 	var weekday

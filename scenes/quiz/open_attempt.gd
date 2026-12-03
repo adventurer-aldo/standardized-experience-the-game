@@ -421,8 +421,10 @@ func finish(res: bool, attempted: Array) -> bool:
 	grade(res)
 	question.attempt = attempted
 	question.attempt_correct = res
-	if question.resource_path.begins_with("user://quizzes/"):
-		ResourceSaver.save(question, question.resource_path, ResourceSaver.FLAG_COMPRESS)
+	var copy_path: String = question.get_meta("secure_path", question.resource_path)
+	if copy_path.begins_with("user://quizzes/"):
+		if copy_path.ends_with(SecureStore.EXT): SecureStore.save_question(question, copy_path)
+		else: ResourceSaver.save(question, copy_path, ResourceSaver.FLAG_COMPRESS)
 	return res
 
 func grade(res: bool) -> bool:

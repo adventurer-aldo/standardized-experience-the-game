@@ -299,10 +299,12 @@ func get_or_create_mediaset() -> Mediaset:
 		mediaset_id = media.id
 		return media
 
+## Its file without the extension: .tres normally, .sec (encrypted) in someone else's subject.
+func get_base_path() -> String:
+	return "user://subjects/" + str(subject_id).lpad(10, '0') + "/" + str(id).lpad(10, '0')
+
 func get_file_path() -> String:
-	var subject_id_dir = str(subject_id).lpad(10, '0') + '/'
-	var id_filename = str(id).lpad(10, '0') + '.tres'
-	return "user://subjects/" + subject_id_dir + id_filename
+	return get_base_path() + (SecureStore.EXT if SecureStore.is_secure_subject(subject_id) else ".tres")
 
 ## The cloud's copy: every saved property (quiz scratch fields left out). See Cloud.
 func get_dictionary() -> Dictionary:
@@ -315,18 +317,25 @@ func absorb_dictionary(dict: Dictionary) -> void:
 	id = int(dict.get("local_id", values.get("id", id)))
 	subject_id = int(dict.get("subject_id", values.get("subject_id", subject_id)))
 
+## Questions of a shared subject's local copy don't go up by themselves (they'd land in the
+## player's own library under the wrong subject).
+func is_in_shared_copy() -> bool:
+	if Engine.is_editor_hint() || Main == null: return false
+	return SecureStore.is_secure_subject(subject_id)
+
 func create() -> void:
 	id = get_subject().next_question_id(true)
 	save()
 
 func erase(post:= true) -> void:
-	DirAccess.remove_absolute(get_file_path())
-	if post:
+	SecureStore.remove_any(get_base_path())
+	if post && !is_in_shared_copy():
 		Cloud.send("/api/questions/%d/%d" % [subject_id, id], HTTPClient.METHOD_DELETE, null)
 
 func save(post:= true) -> void:
-	ResourceSaver.save(self, get_file_path(), ResourceSaver.FLAG_COMPRESS)
-	if post:
+	if SecureStore.is_secure_subject(subject_id): SecureStore.save_question(self, get_file_path())
+	else: ResourceSaver.save(self, get_file_path(), ResourceSaver.FLAG_COMPRESS)
+	if post && !is_in_shared_copy():
 		Cloud.send("/api/questions", HTTPClient.METHOD_POST, [get_dictionary()])
 
 func save_to_quiz(quiz_id: int, attempt_id:= id):
@@ -335,8 +344,10 @@ func save_to_quiz(quiz_id: int, attempt_id:= id):
 	save(false)
 	
 	var quiz_id_dir = str(quiz_id).lpad(10, '0') + '/'
-	var id_filename = str(DirAccess.get_files_at("user://quizzes/" + quiz_id_dir).size()).lpad(10, '0') + '.tres'
-	ResourceSaver.save(self, "user://quizzes/" + quiz_id_dir + id_filename, ResourceSaver.FLAG_COMPRESS)
+	var base = "user://quizzes/" + quiz_id_dir + str(DirAccess.get_files_at("user://quizzes/" + quiz_id_dir).size()).lpad(10, '0')
+	# Someone else's questions stay encrypted in quizzes too.
+	if SecureStore.is_secure_subject(subject_id): SecureStore.save_question(self, base + SecureStore.EXT, false)
+	else: ResourceSaver.save(self, base + ".tres", ResourceSaver.FLAG_COMPRESS)
 
 # ==============================================================================
 # LEVELING

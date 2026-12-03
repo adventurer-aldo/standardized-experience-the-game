@@ -30,6 +30,18 @@ extends Resource
 @export var icon_mediaset_id:= 0
 @export var color:= Color(0, 0, 0, 0)
 
+@export_category("Cloud")
+## A copy of a subject someone shared: whose library it lives in and its id there (0 = it's
+## this player's own subject). Shared copies are only downloaded; they never upload by themselves.
+@export var cloud_owner_id:= 0
+@export var cloud_subject_id:= 0
+## Their mediaset ids -> ours, so media downloaded with a shared subject never overwrites our own.
+@export var cloud_media_map: Dictionary = {}
+## Where a subject made local came from (kept for credit): its owner's id, its id there, when.
+@export var origin_owner_id:= 0
+@export var origin_subject_id:= 0
+@export var made_local_at:= 0.0
+
 @export_category("Experience")
 @export var level:= 0
 @export var experience:= 0.0
@@ -40,7 +52,11 @@ extends Resource
 
 ## The cloud's copy: every saved property. See Cloud.
 func get_dictionary() -> Dictionary:
-	return {"local_id": id, "data": Cloud.encode(self)}
+	return {"local_id": id, "data": Cloud.encode(self, ["cloud_owner_id", "cloud_subject_id", "cloud_media_map"])}
+
+## A downloaded copy of someone else's shared subject (not the player's own).
+func is_shared_copy() -> bool:
+	return cloud_owner_id > 0 && cloud_owner_id != Main.data.cloud_user_id
 
 ## The icon chosen for it, or null for the default.
 func get_icon() -> Texture2D:
@@ -78,14 +94,16 @@ func get_questions() -> Array[Question]:
 	var questions: Array[Question] = []
 	for question_filename in files:
 		var file_path = "user://subjects/" + str(id).lpad(10, '0') + "/" + question_filename
-		questions.push_back(ResourceLoader.load(file_path))
+		# Someone else's subject keeps its questions encrypted (see SecureStore).
+		if question_filename.ends_with(SecureStore.EXT): questions.push_back(SecureStore.load_question(file_path))
+		else: questions.push_back(ResourceLoader.load(file_path))
 	return questions
 
 func get_question(question_id: int) -> Question:
-	return ResourceLoader.load("user://subjects/" + str(id).lpad(10, '0') + "/" + str(question_id).lpad(10, '0') + ".tres")
+	return SecureStore.load_any(get_dir_path() + "/" + str(question_id).lpad(10, '0'))
 
 func has_question(question_id: int) -> bool:
-	return FileAccess.file_exists(get_dir_path() + "/" + str(question_id).lpad(10, '0') + ".tres")
+	return SecureStore.exists_any(get_dir_path() + "/" + str(question_id).lpad(10, '0'))
 
 func erase_question(question_id: int, post:= true) -> void:
 	var question = get_question(question_id)
@@ -108,7 +126,8 @@ func save(post:= true) -> void:
 	if !DirAccess.dir_exists_absolute(get_dir_path()):
 		DirAccess.make_dir_recursive_absolute(get_dir_path())
 	ResourceSaver.save(self, get_file_path(), ResourceSaver.FLAG_COMPRESS)
-	if post:
+	SecureStore.forget_subject(id)
+	if post && !is_shared_copy():
 		Cloud.send("/api/subjects", HTTPClient.METHOD_POST, [get_dictionary()])
 
 ## Marks the subject as just edited (a question was created, edited or deleted).

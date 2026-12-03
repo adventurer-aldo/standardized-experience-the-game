@@ -442,7 +442,10 @@ func make_new_quiz() -> bool:
 # levels 1, 2 and 4 (everything but dissertation questions). Other quizzes have no gauge.
 # Once every question reached a tier, the gauge moves on to the next one.
 # ==============================================================================
-const TIERS = [["Proficiency", 2], ["Expertise", 4], ["Dominion", 6], ["Mastery", 10]]
+## [name, level that leaves the band]. The gauge is named after the band the questions are in
+## and fills as they climb out of it: Initiation 1-3, Proficiency 4-6, Fluency 7-8,
+## Expertise 9-10, Mastery 11-15 (full at 15).
+const TIERS = [["Initiation", 4], ["Proficiency", 7], ["Fluency", 9], ["Expertise", 11], ["Mastery", 15]]
 var tier:= 0
 
 func gauge_levels() -> Array:
