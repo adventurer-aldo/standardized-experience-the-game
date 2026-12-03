@@ -79,7 +79,14 @@ func _process(_delta: float) -> void:
 # ==============================================================================
 # LAYOUT
 # ==============================================================================
+## Phones: the iOS look (a Photos-like grid on the grouped background) instead of the dark PC one.
+func phone_look() -> bool:
+	return UI.IOS && !Main.is_desktop_next()
+
 func build() -> void:
+	if phone_look():
+		build_phone()
+		return
 	var bg = ColorRect.new()
 	bg.color = Color(0.08, 0.1, 0.16, 0.97)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -115,7 +122,146 @@ func build() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	scroll.add_child(grid)
 
+## Large title and Done, a search field, the sort as a menu, then a three-column grid.
+func build_phone() -> void:
+	# Its CanvasLayer cuts it off from the screen's theme, so it carries the phone theme itself
+	# (dark mode swaps it as it does for screens: see Appearance).
+	theme = load(Main.MOBILE_THEME)
+	var bg = ColorRect.new()
+	bg.color = Main.MOBILE_BACKGROUND
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var margin = UI.page(Vector4(32, 84, 32, 0))
+	add_child(margin)
+	var column = UI.vbox(UI.GAP_S)
+	margin.add_child(column)
+
+	var bar = UI.hbox()
+	column.add_child(bar)
+	bar.add_child(UI.spacer())
+	var done = UI.button("Done", close, UI.Kind.LINK)
+	bar.add_child(done)
+	var title = Label.new()
+	title.theme_type_variation = &"LargeTitle"
+	title.text = "Pick Media" if picker_mode else "Media"
+	column.add_child(title)
+	count_label = Label.new()
+	count_label.theme_type_variation = &"Subhead"
+	column.add_child(count_label)
+
+	var search_box = Panel.new()
+	search_box.theme_type_variation = &"SearchBox"
+	search_box.custom_minimum_size.y = 72
+	column.add_child(search_box)
+	var search_row = UI.hbox(12)
+	search_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	search_row.offset_left = 22
+	search_row.offset_right = -14
+	search_box.add_child(search_row)
+	var search_icon = TextureRect.new()
+	search_icon.texture = load("res://graphics/mobile/search.svg") if ResourceLoader.exists("res://graphics/mobile/search.svg") else null
+	search_icon.custom_minimum_size = Vector2(30, 30)
+	search_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	search_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	search_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	search_row.add_child(search_icon)
+	search = LineEdit.new()
+	search.theme_type_variation = &"SearchField"
+	search.placeholder_text = "Subject, question or #id"
+	search.clear_button_enabled = true
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	search.text_changed.connect(func (_t): apply_search())
+	search_row.add_child(search)
+
+	var sort_row = UI.hbox(UI.GAP_S)
+	column.add_child(sort_row)
+	var sort_title = Label.new()
+	sort_title.theme_type_variation = &"SectionHeader"
+	sort_title.text = "SORTED BY"
+	sort_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sort_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sort_row.add_child(sort_title)
+	sort_picker = OptionButton.new()
+	for sort in SORTS: sort_picker.add_item(sort)
+	sort_picker.item_selected.connect(func (_i): apply_sort())
+	sort_row.add_child(sort_picker)
+
+	var scroll = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	var holder = UI.vbox(0)
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(holder)
+	grid = HFlowContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", PHONE_GAP)
+	grid.add_theme_constant_override("v_separation", PHONE_GAP + 6)
+	holder.add_child(grid)
+	var bottom = Control.new()
+	bottom.custom_minimum_size.y = 60
+	holder.add_child(bottom)
+
+const PHONE_COLUMNS = 3
+const PHONE_GAP = 12
+
+## Phones: a rounded square thumbnail with two small lines under it, three to a row.
+func make_phone_card(media_id: int) -> Button:
+	var width = floorf((get_viewport_rect().size.x - 80.0 - PHONE_GAP * (PHONE_COLUMNS - 1)) / PHONE_COLUMNS)
+	var card = Button.new()
+	card.flat = true
+	card.focus_mode = Control.FOCUS_NONE
+	card.custom_minimum_size = Vector2(width, width + 58)
+	var clear = StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		card.add_theme_stylebox_override(state, clear)
+	card.set_meta("id", media_id)
+	card.pressed.connect(on_card_pressed.bind(media_id))
+	card.add_child(load(UI.PRESS_FEEDBACK).new())
+	var frame = PanelContainer.new()
+	frame.position = Vector2.ZERO
+	frame.size = Vector2(width, width)
+	frame.custom_minimum_size = Vector2(width, width)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var tile = StyleBoxFlat.new()
+	# Opaque: clipping masks the picture by this shape's alpha.
+	tile.bg_color = Color("e5e5ea")
+	tile.set_corner_radius_all(18)
+	tile.corner_detail = 8
+	frame.add_theme_stylebox_override("panel", tile)
+	card.add_child(frame)
+	var picture = TextureRect.new()
+	picture.name = "Picture"
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(picture)
+	var icon = Label.new()
+	icon.name = "Icon"
+	icon.text = "…"
+	icon.theme_type_variation = &"Headline"
+	icon.add_theme_color_override("font_color", Color(0.24, 0.24, 0.26, 0.55))
+	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(icon)
+	var details = Label.new()
+	details.name = "Details"
+	details.theme_type_variation = &"Footnote"
+	details.add_theme_font_size_override("font_size", 21)
+	details.text = "#%d" % media_id
+	details.position = Vector2(4, width + 4)
+	details.size = Vector2(width - 8, 52)
+	details.clip_text = true
+	details.max_lines_visible = 2
+	details.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	details.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(details)
+	return card
+
 func make_card(media_id: int) -> Button:
+	if phone_look(): return make_phone_card(media_id)
 	var card = Button.new()
 	card.custom_minimum_size = CARD_SIZE
 	var normal = UI.card_style(Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.12))
@@ -171,8 +317,13 @@ func fill_card(card: Button, info: MediasetInfo) -> void:
 	var subject_title = get_subject_title(info.subject_id)
 	if !subject_title.is_empty(): lines.push_back(subject_title)
 	if !info.caption.is_empty(): lines.push_back(info.caption)
+	card.tooltip_text = "\n".join(lines)
+	if phone_look():
+		# Two short lines: the subject (or the caption), then the id and date.
+		var first = subject_title if !subject_title.is_empty() else info.caption
+		details.text = (first + "\n" if !first.is_empty() else "") + lines[0]
+		return
 	details.text = "\n".join(lines)
-	card.tooltip_text = details.text
 
 # ==============================================================================
 # SORT AND SEARCH
@@ -239,19 +390,21 @@ func on_card_pressed(media_id: int) -> void:
 		fill_users(users_box, media)
 		users_box.add_child(UI.label("Checked: %d stale reference(s) removed." % dropped, 14, UI.MUTED)), UI.Kind.SECONDARY))
 	modal.footer.add_child(UI.button("Delete", func ():
-		var confirm = ConfirmationDialog.new()
 		var count = media.users.size()
-		confirm.dialog_text = "Delete media #%d for good?%s" % [media_id,
-			(" %d question(s) use it and will lose it." % count) if count > 0 else ""]
-		confirm.confirmed.connect(func ():
+		var confirm = Modal.open(modal, "Delete media #%d?" % media_id)
+		var warning = UI.label("It's deleted for good.%s" % [
+			(" %d question(s) use it and will lose it." % count) if count > 0 else ""], 16, UI.INK)
+		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		confirm.body.add_child(warning)
+		confirm.footer.add_child(UI.button("Cancel", confirm.close, UI.Kind.SECONDARY))
+		confirm.footer.add_child(UI.button("Delete", func ():
 			media.erase()
 			cards[media_id].queue_free()
 			cards.erase(media_id)
 			infos.erase(media_id)
 			update_count()
-			modal.close())
-		modal.add_child(confirm)
-		confirm.popup_centered(), UI.Kind.DANGER))
+			confirm.close()
+			modal.close(), UI.Kind.DANGER)), UI.Kind.DANGER))
 
 ## One line per question using the media: subject, question text, and as what.
 func fill_users(box: VBoxContainer, media: Mediaset) -> void:

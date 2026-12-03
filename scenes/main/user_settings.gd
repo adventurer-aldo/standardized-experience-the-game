@@ -87,6 +87,18 @@ static func open(parent: Node) -> Modal:
 	hide_fields.text = "Hide the fill-in fields on quizzes (Name, Student number...)"
 	hide_fields.button_pressed = data.hide_quiz_fields
 	body.add_child(hide_fields)
+	var type_icons = CheckBox.new()
+	type_icons.text = "Show a faint icon of the question's type after each question on quizzes"
+	type_icons.button_pressed = data.question_type_icons
+	body.add_child(type_icons)
+	var weighted = CheckBox.new()
+	weighted.text = "Questions are worth more the more they ask (long answers, more alternatives)"
+	weighted.button_pressed = data.weighted_grades
+	body.add_child(weighted)
+	var show_weights = CheckBox.new()
+	show_weights.text = "Show what each question is worth after its text, like (1,5V)"
+	show_weights.button_pressed = data.show_question_weights
+	body.add_child(show_weights)
 
 	section(body, "Writing")
 	var style = OptionButton.new()
@@ -238,6 +250,9 @@ static func open(parent: Node) -> Modal:
 		data.first_name = first.text.strip_edges()
 		data.last_name = last.text.strip_edges()
 		data.hide_quiz_fields = hide_fields.button_pressed
+		data.question_type_icons = type_icons.button_pressed
+		data.weighted_grades = weighted.button_pressed
+		data.show_question_weights = show_weights.button_pressed
 		data.writing_style = style.selected
 		var picked = pen_group.get_pressed_button()
 		if picked != null: data.pen_color = picked.get_meta("pen_color")

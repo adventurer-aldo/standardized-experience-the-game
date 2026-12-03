@@ -86,6 +86,7 @@ func _process(_delta: float) -> void:
 			rush()
 		elif recurrence_panics() && !panic_mode && $Timer.time_left <= Quiz.RECURRENCE_AMBUSH_SECONDS:
 			start_panic(true)
+	follow_paper()
 	if rush_mode && !$Timer.is_stopped() && !$Timer.paused:
 		var progress = 1.0 - clampf($Timer.time_left / maxf(rush_from, 1.0), 0.0, 1.0)
 		$RushLight.color.a = RUSH_TINT * progress
@@ -121,10 +122,35 @@ func rush() -> void:
 	# The Recurrence panics from its ambush on, over the ambush music.
 	if ambushed && recurrence_panics(): start_panic(true, true)
 
+# ==============================================================================
+# INK ON THE PAPER — splatters land on the sheet, not on the screen: once they're there they
+# scroll with the quiz. All of them are in the pen's ink.
+# ==============================================================================
+## Splatter layer -> [scroll when it landed, its resting y].
+var ink_layers:= {}
+
+func pin_ink(layer: Control) -> void:
+	if !ink_layers.has(layer): ink_layers[layer] = [$ScrollC.scroll_vertical, layer.position.y]
+
+func follow_paper() -> void:
+	for layer: Control in ink_layers:
+		layer.position.y = ink_layers[layer][1] - ($ScrollC.scroll_vertical - ink_layers[layer][0])
+
+func unpin_ink() -> void:
+	for layer: Control in ink_layers:
+		layer.position.y = ink_layers[layer][1]
+	ink_layers.clear()
+
+## The legacy splatter layers take the pen's ink too (keeping their see-through-ness).
+func ink_splatters(layer: Control) -> void:
+	layer.modulate = Color(Main.data.get_pen_color(), layer.modulate.a)
+
 ## The old intro: the banner slides across, questions pop in, the dims slide away.
 func legacy_ambush_intro() -> void:
 	$RushAnimation.play()
 	await $RushAnimation.animation_finished
+	ink_splatters($Blood)
+	pin_ink($Blood)
 	$Blood.show()
 	for node in ambush_attempts():
 		await get_tree().create_timer(0.5).timeout
@@ -140,6 +166,7 @@ func legacy_ambush_intro() -> void:
 func ink_ambush_intro() -> void:
 	ambushing = true
 	get_viewport().gui_release_focus()
+	pin_ink($AmbushIntro/Splatters)
 	await $AmbushIntro.play(Main.data.get_pen_color())
 	var revealed: Array = []
 	for node in ambush_attempts():
@@ -175,6 +202,7 @@ func add_questions() -> void:
 	for question in quiz.get_questions():
 		add_question(question)
 		await get_tree().create_timer(0.1).timeout
+	refresh_weights()
 		# new_question.grab_focus()
 
 func add_question(question: Question) -> VBoxContainer:
@@ -238,6 +266,8 @@ func start_panic(scary:= true, keep_music:= false) -> void:
 		$SkullRush.show()
 		$SkullRush/AnimScare.play("scare")
 		$RushArrowLoop.show()
+		ink_splatters($Blood2)
+		pin_ink($Blood2)
 		$Blood2.show()
 		$RushArrowLoop/RushArrowAnim.play("loop")
 	$TimeBar.display()
@@ -261,6 +291,7 @@ func on_locked(correct: bool, question: Question) -> void:
 	var shown = $ScrollC/Elements/Attempts.get_children().map(func (a): return a.question_id)
 	for q in quiz.get_questions():
 		if !(q.id in shown): add_question(q)
+	refresh_weights()
 	update_extraordinary_phase()
 
 ## Track 1 while the 1st Test's questions aren't all solved, then track 2, then the Exam's.
@@ -303,6 +334,7 @@ func redo() -> void:
 	ambush_pending = quiz.has_ambush_questions()
 	rush_from = Quiz.RUSH_SECONDS
 	$FocusLines.reset()
+	unpin_ink()
 	$AmbushIntro.reset()
 	$RushLight/Anim.play("RESET")
 	$TimeBar.set_warning(false)
@@ -480,10 +512,7 @@ func _on_button_pressed() -> void:
 	$MightTimer.wait_time = 0.01
 	$MightBar.hide()
 	$MightTransition.play("RESET")
-	var amount_of_questions = $ScrollC/Elements/Attempts.get_child_count()
-	# The Extraordinary Exam is graded out of every question the subject has.
-	if quiz.is_extraordinary(): amount_of_questions = maxi(quiz.total_questions, amount_of_questions)
-	var grade = await correct_all(20.0 / maxi(amount_of_questions, 1))
+	var grade = await correct_all()
 	quiz.post_questions()
 	quiz.saved_grade = grade
 	save_fields()
@@ -493,6 +522,7 @@ func _on_button_pressed() -> void:
 		if journey != null: journey.record(quiz, grade)
 	Main.sync()
 	show_grade(grade)
+	if grade >= 19.995: Confetti.burst(self)
 	$BGM.volume_db = bgm_volume
 	$BGM.stream = load("res://audio/tracks/score_{rank}.ogg".format({"rank": rank_grade(grade)}))
 	$BGM.play()
@@ -529,17 +559,16 @@ func _on_button_pressed() -> void:
 # ==============================================================================
 var bgm_volume:= 0.0
 
-func correct_all(points_each: float) -> float:
+func correct_all() -> float:
 	await fade_out_music()
 	var grade = 0.0
 	show_grade(0.0)
+	var worth = question_points()
 	for child in $ScrollC/Elements/Attempts.get_children():
 		if !is_instance_valid(child) || !child.has_method("correct"): continue
 		await scroll_to(child)
-		var outcome: Dictionary = await child.correct()
-		var points = 0.0
-		if outcome["right"]: points = points_each
-		elif child.negative && !outcome["blank"]: points = -points_each
+		var outcome: Dictionary = await child.correct(worth.get(child, -1.0))
+		var points = worth.get(child, 0.0) * outcome.get("fraction", 1.0 if outcome["right"] else 0.0)
 		await child.write_score(points)
 		grade += points
 		show_grade(maxf(grade, 0.0))
@@ -548,6 +577,26 @@ func correct_all(points_each: float) -> float:
 	graded = true
 	PenMarks.speed_scale = 1.0
 	return clampf(grade, 0.0, 20.0)
+
+## What each question on the sheet is worth (of the 20): its weight's share, or an even share
+## with the User setting off. The Extraordinary Exam is graded out of every question the
+## subject has, so the ones not on the sheet keep their (average) share.
+func question_points() -> Dictionary:
+	var attempts = $ScrollC/Elements/Attempts.get_children().filter(func (child):
+		return is_instance_valid(child) && !child.is_queued_for_deletion() && child.has_method("correct"))
+	if attempts.is_empty(): return {}
+	var weights = attempts.map(func (child): return child.weight() if Main.data.weighted_grades else 1.0)
+	var total = 0.0
+	for w in weights: total += w
+	if quiz.is_extraordinary(): total *= maxf(quiz.total_questions, attempts.size()) / float(attempts.size())
+	var res = {}
+	for i in attempts.size(): res[attempts[i]] = 20.0 * weights[i] / maxf(total, 0.001)
+	return res
+
+## Writes each question's worth after its text (User setting), or takes it away.
+func refresh_weights() -> void:
+	var worth = question_points()
+	for child in worth: child.show_weight(worth[child] if Main.data.show_question_weights else -1.0)
 
 func fade_out_music() -> void:
 	bgm_volume = $BGM.volume_db
@@ -621,6 +670,11 @@ func hide_break() -> void:
 	$EndBreak.hide()
 	$Leave.hide()
 	$Countdown.hide()
+
+## System Back (Main.go_back): leaves once the quiz is graded; a quiz being taken stays.
+func go_back() -> void:
+	if graded && !correcting: _on_leave_pressed()
+	else: Main.toast("Hand the quiz in first")
 
 func _on_leave_pressed() -> void:
 	$BreakTimer.stop()

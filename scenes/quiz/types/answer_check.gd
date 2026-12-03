@@ -89,6 +89,22 @@ static func pair_leftovers(leftover_attempts: Array, leftover_answers: Array, sc
 		res[i] = answers_left.pop_at(scores.find(scores.max()))
 	return res
 
+## How much a written answer is worth, in "answers": its texts' length (each the shortest of
+## its accepted ways), one answer per CHARS_PER_ANSWER letters, never less than one.
+const CHARS_PER_ANSWER = 12.0
+static func text_weight(texts: Array) -> float:
+	var total = 0
+	for text in texts: total += str(text).strip_edges().length()
+	return maxf(1.0, total / CHARS_PER_ANSWER)
+
+## The shortest of an answer's accepted texts (empty ones aside).
+static func shortest(alts: Array) -> String:
+	var best = ""
+	for alt in alts:
+		var text = str(alt).strip_edges()
+		if !text.is_empty() && (best.is_empty() || text.length() < best.length()): best = text
+	return best
+
 static func make_label(text: String, hand:= false, size:= 18, color:= Color.BLACK) -> Label:
 	var label = Label.new()
 	label.text = text

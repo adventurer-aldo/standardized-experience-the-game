@@ -31,9 +31,11 @@ const PARAMETERS = "Items/ScrollData/Data/Types/M/VBoxContainer/Parameters/"
 const TYPE_BUTTONS = {"is_open": "Open", "is_choice": "Choice", "is_connect": "Match",
 	"is_table": "Table", "is_label": "Label", "is_schema": "Label2"}
 const PARAMETER_BUTTONS = {"is_order": "Ordered", "is_strict": "Strict", "is_gap": "Gap",
-	"is_shuffle": "Shuffle", "is_multichoice": "Multichoice"}
+	"is_shuffle": "Shuffle", "is_multichoice": "Multichoice", "is_unit": "Unit"}
+const UNIT_ICON = preload("res://graphics/icons/unit.svg")
 
 func _ready() -> void:
+	add_unit_button() # Before anything refreshes the parameter toggles.
 	question.subject_id = subject_id
 	subject = Main.data.get_subject(subject_id)
 	$SubjectBar/Title.text = title
@@ -78,6 +80,7 @@ func _on_reset_pressed() -> void:
 	$Items/ScrollData/Data/ParentsContainer/ParentsFlow.reset()
 	$Items/ScrollData/Data/TagsContainer/TagsFlow.reset()
 	question.id = 0
+	refresh_submit_label()
 	question.mediaset_id = 0
 	refresh_media_preview()
 	question.created_at = 0
@@ -239,7 +242,11 @@ func refresh_sections() -> void:
 	get_node(PARAMETERS + "Ordered").visible = question.is_open
 	get_node(PARAMETERS + "Gap").visible = question.is_open || question.is_table
 	get_node(PARAMETERS + "Shuffle").visible = question.is_table || question.is_connect
-	get_node(PARAMETERS + "Multichoice").visible = question.is_choice
+	# Unit only matters where answers are made of parts: V/F alternatives, open table cells.
+	get_node(PARAMETERS + "Unit").visible = question.is_choice || question.is_table
+	# Any number of alternatives can always be circled (see Question.allows_many_choices), so
+	# there's nothing to turn on: the question's text says how many, if it wants.
+	get_node(PARAMETERS + "Multichoice").visible = false
 	get_node(PARAMETERS + "Strict").tooltip_text = "Case-sensitive answers." + \
 		("\nChoice: every option must be marked true or false." if question.is_choice else "")
 	refresh_multichoice()
@@ -338,6 +345,24 @@ func flash(node: CanvasItem) -> void:
 func _on_shuffle_pressed() -> void:
 	question.is_shuffle = !question.is_shuffle
 
+## The Unit toggle, made from Shuffle's (so it looks right in every editor scene: desktop,
+## phone, Desktop Next), with its own icon and no signals copied.
+func add_unit_button() -> void:
+	if has_node(PARAMETERS + "Unit"): return
+	var shuffle: Control = get_node(PARAMETERS + "Shuffle")
+	var unit: Button = shuffle.duplicate(Node.DUPLICATE_GROUPS | Node.DUPLICATE_SCRIPTS | Node.DUPLICATE_USE_INSTANTIATION)
+	unit.name = "Unit"
+	unit.button_pressed = question.is_unit
+	unit.tooltip_text = "Choice (V/F) and Table: every V/F or cell is still corrected on its own, but the " + \
+		"question counts as one whole — get them all right, or it's wrong.\nOff: each one earns its own share."
+	unit.get_node("HBoxContainer/Label").text = "Unit"
+	unit.get_node("HBoxContainer/ImgTexture").texture = UNIT_ICON
+	unit.pressed.connect(_on_unit_pressed)
+	shuffle.add_sibling(unit)
+
+func _on_unit_pressed() -> void:
+	question.is_unit = !question.is_unit
+
 func fetch_question_texts() -> PackedStringArray:
 	var strings = $Items/ScrollData/Data/Question/Texts.get_children().map(func (question_row):
 		return question_row.fetch()
@@ -416,6 +441,7 @@ func on_edit_pressed(id: int) -> void:
 	$Items/ScrollData/Data/ParentsContainer/ParentsFlow.replicate(to_edit.parents)
 	$Items/ScrollData/Data/TagsContainer/TagsFlow.replicate(to_edit.tags)
 	question.id = id
+	refresh_submit_label()
 	question.experience_level = to_edit.experience_level
 	question.hits = to_edit.hits
 	question.misses = to_edit.misses
@@ -485,6 +511,7 @@ func _on_submit_pressed() -> void:
 	$Items/ScrollData/Data/Opens.reset()
 	reset_type_inputs()
 	question.id = 0
+	refresh_submit_label()
 	question.mediaset_id = 0
 	refresh_media_preview()
 	question.hits = 0
@@ -495,6 +522,13 @@ func _on_submit_pressed() -> void:
 	question.level_history = {}
 	question.alt_stats = {}
 	question.created_at = 0
+
+## The submit button says what it will do: "Edit!" on a question being edited, else "Create!".
+func refresh_submit_label() -> void:
+	var label = get_node_or_null("Items/ScrollData/Data/Submit/HBoxContainer/Label")
+	if label == null: return
+	var editing = question.id != 0 && subject != null && subject.has_question(question.id)
+	label.text = "Edit!" if editing else "Create!"
 
 func _on_close_pressed() -> void:
 	queue_free()

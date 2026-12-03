@@ -16,6 +16,8 @@ const NEXT_SHELL = "res://scenes/desktop_next/shell.tscn"
 var shell: CanvasLayer
 
 func _ready() -> void:
+	# The system Back (Android) goes back a step instead of closing the app (see go_back()).
+	get_tree().quit_on_go_back = false
 	if is_mobile(): setup_mobile()
 	if FileAccess.file_exists("user://data.tres"):
 		data = ResourceLoader.load("user://data.tres")
@@ -73,6 +75,8 @@ const SCENES = {
 	"quiz": ["res://scenes/quiz/quiz.tscn", "res://scenes/mobile/quiz_mobile.tscn"],
 	"journey": ["res://scenes/journey/journey.tscn", "res://scenes/mobile/journey_mobile.tscn"],
 	"sync": ["res://scenes/sync/sync_hub.tscn", "res://scenes/mobile/sync_hub_mobile.tscn"],
+	# First start only (builds its own layout for PC and phone).
+	"welcome": ["res://scenes/welcome/welcome_flow.tscn", "res://scenes/welcome/welcome_flow.tscn"],
 	# Pieces screens build with (not screens themselves).
 	"open_attempt": ["res://scenes/quiz/open_attempt.tscn", "res://scenes/mobile/quiz/open_attempt_mobile.tscn"],
 }
@@ -106,6 +110,83 @@ func scene_path(key: String) -> String:
 ## Changes to a screen by name (see SCENES).
 func go(key: String) -> void:
 	get_tree().change_scene_to_file(scene_path(key))
+
+## The SCENES key of the screen on show ("" when it isn't one of them).
+func current_key() -> String:
+	var scene = get_tree().current_scene
+	if scene == null: return ""
+	for key in SCENES:
+		if scene.scene_file_path in SCENES[key] || scene.scene_file_path == NEXT_SCENES.get(key, ""): return key
+	return ""
+
+# ==============================================================================
+# BACK — the system Back button (Android) steps back instead of quitting: an open sheet or
+# dialog closes, a field being typed in lets go, a screen goes back Home. On Home it takes a
+# second press to leave. A quiz being taken ignores it (hand it in first).
+# ==============================================================================
+const BACK_AGAIN_SECONDS = 2.0
+var back_armed_until:= 0.0
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST: go_back()
+
+func go_back() -> void:
+	# Sheets, modals and pickers live on CanvasLayers from 50 up and close on ui_cancel.
+	var overlays = get_tree().root.find_children("*", "CanvasLayer", true, false).filter(func (layer: CanvasLayer):
+		return layer.layer >= 50 && layer.visible && layer.get_child_count() > 0)
+	if !overlays.is_empty():
+		var cancel = InputEventAction.new()
+		cancel.action = &"ui_cancel"
+		cancel.pressed = true
+		Input.parse_input_event(cancel)
+		return
+	var focus = get_viewport().gui_get_focus_owner()
+	if focus is LineEdit || focus is TextEdit:
+		focus.release_focus()
+		return
+	var scene = get_tree().current_scene
+	if scene != null && scene.has_method("go_back"):
+		scene.go_back()
+		return
+	match current_key():
+		"main", "intro", "":
+			var now = Time.get_ticks_msec() / 1000.0
+			if now < back_armed_until:
+				get_tree().quit()
+				return
+			back_armed_until = now + BACK_AGAIN_SECONDS
+			toast("Press Back again to leave")
+		"quiz":
+			toast("Hand the quiz in first")
+		_:
+			wipe_in()
+			await wipe_finished
+			go("main")
+
+## A short message floating near the bottom of the screen.
+func toast(text: String) -> void:
+	var layer = CanvasLayer.new()
+	layer.layer = 40
+	add_child(layer)
+	var label = UI.label(text, 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var style = StyleBoxFlat.new()
+	style.bg_color = Color(0.1, 0.1, 0.12, 0.85)
+	style.set_corner_radius_all(40)
+	style.content_margin_left = 28
+	style.content_margin_right = 28
+	style.content_margin_top = 14
+	style.content_margin_bottom = 14
+	label.add_theme_stylebox_override("normal", style)
+	layer.add_child(label)
+	label.reset_size()
+	var view = get_viewport().get_visible_rect().size
+	label.position = Vector2((view.x - label.size.x) / 2.0, view.y - label.size.y - 140.0)
+	label.modulate.a = 0.0
+	var tween = create_tween()
+	tween.tween_property(label, "modulate:a", 1.0, 0.15)
+	tween.tween_interval(BACK_AGAIN_SECONDS - 0.4)
+	tween.tween_property(label, "modulate:a", 0.0, 0.25)
+	tween.tween_callback(layer.queue_free)
 
 # ==============================================================================
 # PHONE — iOS look for the whole window and UIKit-like screen transitions.
@@ -341,10 +422,9 @@ func cover_out() -> void:
 func begin_update() -> void:
 	thread.start(update)
 
+## Kept for older callers. The sync time now comes from the server's replies (see Cloud).
 func sync() -> void:
-	var str_time = "https://standardized-experience-cloud.adventureraldo.workers.dev/api/sync/?last_sync_time="
-	str_time += str(Time.get_unix_time_from_system())
-	$HTTPRequest.request(str_time, [], HTTPClient.METHOD_POST)
+	pass
 
 func update() -> bool:
 	var files = DirAccess.get_files_at("user://leveling_queues")
@@ -408,17 +488,16 @@ func rank_grade(grade: float) -> String:
 	else:
 		return 'g'
 
+## Safe from any thread (update() runs on one): the request is made on the main thread.
 func post_questions(questions: Array) -> void:
-	$QuestionHTTP.request("https://standardized-experience-cloud.adventureraldo.workers.dev/api/question/", ["Content-type: application/json"], HTTPClient.METHOD_POST,
-			JSON.stringify(questions))
+	if questions.is_empty(): return
+	_send_questions.call_deferred(questions)
 
-func _on_http_request_request_completed(_result: int, _response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if headers.has("Content-Type: application/json"):
-		var json: Dictionary = JSON.parse_string(body.get_string_from_utf8())
-		if json.has("time"):
-			data.last_sync_time = json["time"]
-			print("The local sync time is ", Time.get_unix_time_from_system(), " and the server's is ", json["time"])
-			data.save()
+func _send_questions(questions: Array) -> void:
+	Cloud.send("/api/questions", HTTPClient.METHOD_POST, questions)
+
+func _on_http_request_request_completed(_result: int, _response_code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	pass
 
 
 func _on_question_http_request_completed(_result: int, _response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:

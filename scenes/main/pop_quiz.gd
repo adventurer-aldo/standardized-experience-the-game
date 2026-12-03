@@ -2,14 +2,16 @@ extends PanelContainer
 class_name PopQuiz
 
 ## A surprise question on the main menu, from the subject of the last quiz.
-## Ignores parents and doesn't count for leveling. Enter answers (picking the one choice
-## of a single-answer question answers right away).
+## Ignores parents and doesn't count for leveling. Enter answers (on phones, its Answer button).
 
 ## The question types a pop quiz may ask. Questions with none of these are never picked.
 const TYPES = ["open", "choice"]
 
 var attempt: Control
 var hint: Label
+## Phones: a button to answer (the keyboard's Return makes a new line there, and the system Back
+## isn't "return").
+var answer_button: Button
 var answered:= false
 
 ## Null when there's nothing to ask.
@@ -60,10 +62,15 @@ func build(open_attempt_scene: PackedScene, question: Question) -> void:
 	subject.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(subject)
 	hint = Label.new()
-	hint.text = "Return to answer" if UI.IOS else "Enter to answer"
+	hint.text = "Enter to answer"
 	hint.add_theme_color_override("font_color", Color(0.2, 0.25, 0.35, 0.5))
 	hint.add_theme_font_size_override("font_size", int(14 * UI.TYPE_SCALE))
 	head.add_child(hint)
+	if UI.IOS:
+		hint.hide()
+		answer_button = UI.button("Answer", answer, UI.Kind.LINK)
+		answer_button.focus_mode = Control.FOCUS_NONE
+		head.add_child(answer_button)
 
 	var scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -79,8 +86,6 @@ func build(open_attempt_scene: PackedScene, question: Question) -> void:
 	attempt.prepare(question)
 	attempt.get_node("Attempt/Text").add_theme_font_size_override("font_size", 24)
 	attempt.submitted.connect(answer)
-	if attempt.widget != null:
-		attempt.widget.add_to_might.connect(func (_v): on_choice_changed())
 	scroll.add_child(attempt)
 
 ## Moving the mouse over the pop quiz puts the keyboard in it (the menu does the same), so
@@ -99,12 +104,6 @@ func focus_answer() -> void:
 	if attempt.widget == null: attempt.get_node("Attempt/Text").grab_focus()
 	else: grab_focus()
 
-func on_choice_changed() -> void:
-	var widget = attempt.widget
-	if widget.has_method("is_answered") && widget.is_answered() \
-			&& !attempt.question.allows_many_choices() && !attempt.question.is_choice_marked():
-		answer()
-
 func _unhandled_input(event: InputEvent) -> void:
 	if answered || !is_visible_in_tree(): return
 	if event.is_action_pressed("ui_accept") && attempt.widget != null:
@@ -117,3 +116,4 @@ func answer() -> void:
 	attempt.solve()
 	attempt.play_corrections()
 	hint.text = ""
+	if answer_button != null: answer_button.hide()

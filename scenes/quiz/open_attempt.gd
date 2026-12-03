@@ -74,6 +74,35 @@ func set_description(text: String) -> void:
 	else:
 		$ID/Number.text = str(question.attempt_index + 1) + ". "
 	$ID/Description.text = text
+	description_text = text
+
+## The question's text as set (without the weight shown after it).
+var description_text:= ""
+var type_icon: TypeIcon
+
+## Shows what the question is worth after its text, "(1,5V)"; negative hides it.
+func show_weight(points: float) -> void:
+	var text = description_text
+	if points >= 0.0: text += " (%sV)" % ("%.2f" % points).rstrip("0").rstrip(".").replace(".", ",")
+	if type_icon != null && is_instance_valid(type_icon):
+		type_icon.base_text = text
+		type_icon.place()
+	else:
+		$ID/Description.text = text
+
+## How much this question is worth, in answers: its type says (see the widgets' weight()), and
+## open answers by length (AnswerCheck.text_weight).
+func weight() -> float:
+	if widget != null && widget.has_method("weight"): return widget.weight()
+	return AnswerCheck.text_weight(question.answer.map(func (entry):
+		return AnswerCheck.shortest(Array(entry.get("texts", []))) if entry is Dictionary else ""))
+
+## The share of its points this question earns, -1 to 1: all or nothing for most (a wrong,
+## not blank, answer losing them under negative grading); V/F choices count each alternative.
+func score_fraction() -> float:
+	if widget != null && widget.has_method("score_fraction"): return widget.score_fraction(negative)
+	if result: return 1.0
+	return -1.0 if negative && !blank else 0.0
 
 func prepare(with_question: Question):
 	question = with_question
@@ -97,6 +126,7 @@ func prepare(with_question: Question):
 		add_media_controls(media)
 	var gap_open = question.attempt_type in ["open", ""] && question.is_gap_open()
 	if gap_open: set_description("Fill in the blanks.")
+	type_icon = TypeIcon.attach($ID/Description, question.attempt_type if TYPE_WIDGETS.has(question.attempt_type) else "open")
 	if TYPE_WIDGETS.has(question.attempt_type) || gap_open:
 		$Attempt.hide()
 		var widget_script = GAP_OPEN if gap_open \
@@ -107,6 +137,7 @@ func prepare(with_question: Question):
 			widget.hints = next_word_hints
 			widget.compact = compact
 		widget.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if "negative" in widget: widget.negative = negative
 		add_child(widget)
 		move_child(widget, $Attempt.get_index() + 1)
 		widget.setup(question)
@@ -130,6 +161,9 @@ func prepare(with_question: Question):
 			play_corrections()
 		)
 		add_child(lock_button)
+	# The teacher's pen draws over everything the question holds (a table's opaque cells would
+	# otherwise hide a score or tick that reaches over them). Its offsets account for where it is.
+	move_child($Correction, -1)
 
 ## Sounds get a play button; videos play inline (or in a modal when compact).
 func add_media_controls(media: Mediaset) -> void:
@@ -280,10 +314,12 @@ func mark_missing(right_text: String) -> void:
 	else: pending.append({"kind": "missing", "line": -1, "text": right_text})
 
 ## Solves (if it wasn't yet) and draws the corrections. Returns {"right", "blank"}.
-func correct() -> Dictionary:
+## `points`: what the question is worth, so itemized types can write each part's share.
+func correct(points:= -1.0) -> Dictionary:
+	if widget != null && "points" in widget: widget.points = points
 	var right = solve()
 	await play_corrections()
-	return {"right": right, "blank": blank}
+	return {"right": right, "blank": blank, "fraction": score_fraction()}
 
 ## The pen goes over the answer: ticks and strikes per line (handwriting), the right answers
 ## written underneath, then this question's tick or cross.
@@ -315,7 +351,8 @@ func play_corrections() -> void:
 	if widget != null && widget.has_method("play_marks"): await widget.play_marks()
 	var spot = mark_spot()
 	if result: await marks.tick(spot, 34.0, PenMarks.RED)
-	else: await marks.cross(spot, 30.0, PenMarks.RED)
+	# Partly right (V/F or table cells, each worth its share): no cross, the score says how much.
+	elif score_fraction() <= 0.0: await marks.cross(spot, 30.0, PenMarks.RED)
 
 ## Where the question's tick/cross goes, in $Correction's coordinates (types may override it
 ## with mark_position(), in this attempt's coordinates).
@@ -333,23 +370,50 @@ func score_spot() -> Vector2:
 
 ## Writes how much this question gave ("+1,33", "−1,33" or "0") and circles it.
 func write_score(points: float) -> void:
-	var text = "0"
-	if !is_zero_approx(points):
-		text = ("+" if points > 0 else "-") + ("%.2f" % absf(points)).rstrip("0").rstrip(".").replace(".", ",")
+	var text = PenMarks.points_text(points)
 	var at = score_spot()
 	await marks.write(text, at, 1.3)
 	var width = PenMarks.text_width(text, 1.3)
 	await marks.circle(Rect2(at + Vector2(0, -16), Vector2(width, 22)))
 
+## Negative grading: a small red "!" jotted by hand, hovering at the question number's corner
+## (it takes no room in the line).
 func add_negative_badge() -> void:
-	var badge = Label.new()
-	badge.text = " − "
+	var badge = NegativeMark.new()
 	badge.tooltip_text = "Negative grading: a wrong answer here takes points off (a blank one doesn't)."
-	badge.mouse_filter = Control.MOUSE_FILTER_PASS
-	badge.add_theme_color_override("font_color", PenMarks.RED)
-	badge.add_theme_font_size_override("font_size", 20)
-	$ID.add_child(badge)
-	$ID.move_child(badge, $ID/Number.get_index() + 1)
+	badge.seed_value = question.id
+	$ID/Number.add_child(badge)
+	badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	badge.position = Vector2(-4, -10)
+
+class NegativeMark extends Control:
+	var seed_value:= 0
+	var strokes: Array = []
+
+	func _ready() -> void:
+		size = Vector2(16, 28)
+		custom_minimum_size = size
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		var rng = RandomNumberGenerator.new()
+		rng.seed = hash(seed_value)
+		# A quick downstroke, a little bowed and slanted, and the dot under it.
+		var lean = rng.randf_range(1.5, 4.0)
+		var bow = rng.randf_range(-1.2, 1.2)
+		var bar = PackedVector2Array()
+		for k in 6:
+			var t = k / 5.0
+			bar.append(Vector2(8.0 + lean * (1.0 - t) + sin(t * PI) * bow, 2.0 + t * 15.0))
+		strokes = [bar]
+		var dot = Vector2(8.0 + rng.randf_range(-0.8, 0.8), 23.5)
+		strokes.append(PackedVector2Array([dot, dot + Vector2(rng.randf_range(0.6, 1.4), rng.randf_range(0.3, 1.0))]))
+
+	func _draw() -> void:
+		var bar: PackedVector2Array = strokes[0]
+		# Pressed harder at the top, lifting off toward the bottom.
+		for k in bar.size() - 1:
+			draw_line(bar[k], bar[k + 1], PenMarks.RED, lerpf(3.4, 1.6, k / float(bar.size() - 1)), true)
+		draw_polyline(strokes[1], PenMarks.RED, 3.2, true)
+		draw_circle(strokes[1][0], 1.7, PenMarks.RED)
 
 ## Grades, then keeps what was answered with the quiz's copy of the question.
 func finish(res: bool, attempted: Array) -> bool:

@@ -125,6 +125,10 @@ func focus_first() -> void:
 func written(blank: Dictionary) -> String:
 	return blank["edit"].text.strip_edges()
 
+## Worth: the length of the blanks' shortest answers (see AnswerCheck.text_weight).
+func weight() -> float:
+	return AnswerCheck.text_weight(blanks.map(func (blank): return AnswerCheck.shortest(blank["alts"])))
+
 func is_blank() -> bool:
 	return blanks.all(func (blank): return written(blank).is_empty())
 

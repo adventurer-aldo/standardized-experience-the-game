@@ -42,10 +42,14 @@ extends Resource
 @export var is_gap: bool = false
 ## Unused: Strict on a Choice question now does what Veracity did. Kept for the cloud payload.
 @export var is_veracity: bool = false
-## Choice lets more than one option be picked. Forced on with more than one right answer, but can
-## be on with just one (to make the student doubt it).
+## Unused: any number of alternatives can always be circled, as on paper (see allows_many_choices).
+## Kept for the cloud payload and old saves.
 @export var is_multichoice: bool = false
 @export var is_shuffle: bool = false
+## Choice (V/F) and Table: every V/F or open cell is still corrected on its own, but the
+## question is graded as one unit — all of them right, or the question is wrong.
+## Off: each one earns its own share of the question's points.
+@export var is_unit: bool = false
 
 @export_category('Experience')
 @export var parents: Array
@@ -104,7 +108,7 @@ func get_parameters() -> Array:
 	if is_shuffle: parameters.push_back('shuffle')
 	if is_order: parameters.push_back('order')
 	if is_gap: parameters.push_back('gap')
-	if allows_many_choices(): parameters.push_back('multichoice')
+	if is_unit: parameters.push_back('unit')
 	return parameters
 
 # ==============================================================================
@@ -121,13 +125,19 @@ func get_true_answers() -> Array:
 func get_wrong_choices() -> Array:
 	return choices.filter(entry_has_content)
 
-## Whether a Choice attempt lets more than one option be picked.
+## Whether a Choice attempt lets more than one option be picked: always, as on a paper test.
+## How many are right is for the question's text to say (or for the student to work out).
 func allows_many_choices() -> bool:
-	return is_choice && (is_multichoice || get_true_answers().size() > 1)
+	return is_choice
 
 ## Choice with Strict: each option is marked true or false instead of picked.
 func is_choice_marked() -> bool:
 	return is_choice && is_strict
+
+## Whether each V/F or open table cell earns its own share of the points (Unit off), rather
+## than the question being right or wrong as a whole.
+func is_itemized() -> bool:
+	return !is_unit
 
 ## Match rows as [{"a": [alts], "b": [alts]}] in their authored order, empty rows dropped.
 func get_match_pairs() -> Array:
@@ -294,55 +304,16 @@ func get_file_path() -> String:
 	var id_filename = str(id).lpad(10, '0') + '.tres'
 	return "user://subjects/" + subject_id_dir + id_filename
 
+## The cloud's copy: every saved property (quiz scratch fields left out). See Cloud.
 func get_dictionary() -> Dictionary:
-	var res: Dictionary
-	var elements: PackedStringArray = [
-	"question", "answer", "last_time_edited", "last_time_leveled",
-	"subject_id", "created_at", "tags", "choices", "columns", "match_a",
-	"match_b", "labels", "variables", "parents", "level", "experience_level",
-	"is_level_up_queued", "appearances", "hits", "hit_streak", "misses",
-	"miss_streak", "is_open", "is_choice", "is_table", "is_label", "is_connect",
-	"is_order", "is_strict", "is_gap", "is_veracity", "is_shuffle"
-	]
-	for element in elements:
-		res[element] = get(element)
-	res["local_id"] = id
-	return res
+	return {"subject_id": subject_id, "local_id": id, "data": Cloud.encode(self, Cloud.QUIZ_ONLY)}
 
+## Takes the cloud's copy ({subject_id, local_id, data}) back in.
 func absorb_dictionary(dict: Dictionary) -> void:
-	id = dict["local_id"]
-	question = JSON.parse_string(dict["question"])
-	answer = JSON.parse_string(dict["answer"])
-	last_time_edited = dict["last_time_edited"]
-	last_time_leveled = dict["last_time_leveled"]
-	subject_id = dict["subject_id"]
-	created_at = dict["created_at"]
-	tags = JSON.parse_string(dict["tags"])
-	choices = JSON.parse_string(dict["choices"])
-	columns = JSON.parse_string(dict["columns"])
-	match_a = JSON.parse_string(dict["match_a"])
-	match_b = JSON.parse_string(dict["match_b"])
-	labels = JSON.parse_string(dict["labels"])
-	# variables = JSON.parse_string(dict["variables"])
-	parents = JSON.parse_string(dict["parents"])
-	level = dict["level"]
-	experience_level = dict["experience_level"]
-	hits = dict["hits"]
-	misses = dict["misses"]
-	hit_streak = dict["hit_streak"]
-	miss_streak = dict["miss_streak"]
-	appearances = dict["appearances"]
-	is_level_up_queued = dict["is_level_up_queued"]
-	is_open = dict["is_open"]
-	is_choice = dict["is_choice"]
-	is_table = dict["is_table"]
-	is_label = dict["is_label"]
-	is_connect = dict["is_connect"]
-	is_order = dict["is_order"]
-	is_strict = dict["is_strict"]
-	is_gap = dict["is_gap"]
-	is_veracity = dict["is_veracity"]
-	is_shuffle = dict["is_shuffle"]
+	var values: Dictionary = dict.get("data", dict)
+	Cloud.decode(self, values)
+	id = int(dict.get("local_id", values.get("id", id)))
+	subject_id = int(dict.get("subject_id", values.get("subject_id", subject_id)))
 
 func create() -> void:
 	id = get_subject().next_question_id(true)
@@ -351,14 +322,12 @@ func create() -> void:
 func erase(post:= true) -> void:
 	DirAccess.remove_absolute(get_file_path())
 	if post:
-		Main.get_node("QuestionHTTP").request("https://standardized-experience-cloud.adventureraldo.workers.dev/api/question/", ["Content-Type: application/json"], HTTPClient.METHOD_DELETE,
-		JSON.stringify({"subject_id": subject_id, "local_id": id}))
+		Cloud.send("/api/questions/%d/%d" % [subject_id, id], HTTPClient.METHOD_DELETE, null)
 
 func save(post:= true) -> void:
 	ResourceSaver.save(self, get_file_path(), ResourceSaver.FLAG_COMPRESS)
 	if post:
-		Main.get_node("QuestionHTTP").request("https://standardized-experience-cloud.adventureraldo.workers.dev/api/question/", ["Content-type: application/json"], HTTPClient.METHOD_POST,
-			JSON.stringify([get_dictionary()]))
+		Cloud.send("/api/questions", HTTPClient.METHOD_POST, [get_dictionary()])
 
 func save_to_quiz(quiz_id: int, attempt_id:= id):
 	appearances += 1

@@ -175,6 +175,11 @@ func circle(rect: Rect2, color:= RED) -> void:
 func write(text: String, at: Vector2, px:= 1.4, color:= RED) -> void:
 	await play(Hershey.text_strokes(text, at, px, randi()), color, maxf(1.6, px * 1.6))
 
+## Points as the teacher writes them: "+1,33", "-0,5" or "0".
+static func points_text(points: float) -> String:
+	if is_zero_approx(points): return "0"
+	return ("+" if points > 0 else "-") + ("%.2f" % absf(points)).rstrip("0").rstrip(".").replace(".", ",")
+
 ## Width `text` takes when written at `px`.
 static func text_width(text: String, px:= 1.4) -> float:
 	return Hershey.text_width(text, px)

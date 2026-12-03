@@ -19,8 +19,12 @@ enum DissertationMode {
 const MAX_GRADE = 20.0
 ## An exam passes at this grade (9.5 rounds up to 10).
 const PASS_GRADE = 9.5
-## An average this high passes without the exam (13.5 rounds up to 14).
-const EXEMPT_GRADE = 13.5
+## The average needed to be admitted to the exams (Exam and Recurrence). Below it, the subject
+## is failed: no exam can save it.
+const ADMISSION_GRADE = 9.5
+## An average this high is exempt from the exams: passed with the average (14.5 rounds up to 15).
+## Subjects can turn exemption off (Subject.allows_exemption).
+const EXEMPT_GRADE = 14.5
 ## Only a perfect average opens the Extraordinary Exam.
 const EXTRAORDINARY_AVERAGE = 20.0
 ## Used when the subject has none, or its formula can't be read.
@@ -54,6 +58,8 @@ const TESTS = {
 @export var has_mini_test_2:= false
 ## Uses T1, T2 and D (dissertation). Copied from the subject when the journey starts.
 @export var average_formula:= DEFAULT_FORMULA
+## Copied from the subject when the journey starts (Subject.allows_exemption).
+@export var allows_exemption:= true
 
 @export_category("Grading")
 ## test -> grade (0-20). Absent = not done (yet).
@@ -68,6 +74,7 @@ func setup(subject: Subject) -> void:
 	subject_title = subject.title
 	if !subject.average_formula.strip_edges().is_empty():
 		average_formula = subject.average_formula
+	allows_exemption = subject.allows_exemption
 	var questions = subject.get_questions().filter(func (q: Question): return !q.get_quiz_types().is_empty())
 	has_mini_test_1 = questions.any(func (q: Question): return q.is_mini_test(1))
 	has_mini_test_2 = questions.any(func (q: Question): return q.is_mini_test(2))
@@ -113,7 +120,7 @@ func needs(test: StringName) -> bool:
 		&"first", &"second": return true
 		&"dissertation": return dissertation_mode in [DissertationMode.QUESTIONS, DissertationMode.SPEECH]
 		&"reposition": return has_grade(&"reposition") || get_missing_tests().size() > 0
-		&"exam": return get_average() < EXEMPT_GRADE
+		&"exam": return is_admitted() && !is_exempt()
 		&"recurrence": return needs(&"exam") && grade(&"exam") < PASS_GRADE
 		# A bonus for a perfect average: every question of the subject.
 		&"extraordinary": return get_average() >= EXTRAORDINARY_AVERAGE
@@ -164,6 +171,14 @@ func get_dissertation() -> float:
 			return maxf(grade(&"dissertation"), 0.0)
 	return -1.0
 
+## Whether the average lets this chair sit the exams.
+func is_admitted() -> bool:
+	return get_average() >= ADMISSION_GRADE
+
+## Passed on the average alone, no exam needed (a good thing).
+func is_exempt() -> bool:
+	return allows_exemption && get_average() >= EXEMPT_GRADE
+
 ## Average from the subject's formula. Undone evaluations count as 0.
 func get_average() -> float:
 	var dissertation = get_dissertation()
@@ -186,7 +201,8 @@ static func evaluate(formula: String, t1: float, t2: float, d: float) -> float:
 
 ## The grade the subject ends with, or -1 while it's still being decided.
 func get_final() -> float:
-	if !needs(&"exam"): return get_average()
+	if is_exempt(): return get_average()
+	if !is_admitted(): return -1.0
 	for test in [&"exam", &"recurrence"]:
 		if grade(test) >= PASS_GRADE: return grade(test)
 	return -1.0

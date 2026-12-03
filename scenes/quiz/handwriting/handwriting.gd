@@ -484,7 +484,8 @@ func draw_hint() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton && event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			text_edit.grab_focus()
+			# The caret moves before focusing: focusing shows the on-screen keyboard with the caret
+			# where it is at that moment.
 			var at = spot_at(event.position)
 			if event.double_click:
 				select_word(at)
@@ -497,7 +498,10 @@ func _gui_input(event: InputEvent) -> void:
 				text_edit.set_caret_line(at.x)
 				text_edit.set_caret_column(at.y)
 				drag_anchor = at
+			text_edit.grab_focus()
+			show_keyboard()
 		else:
+			if drag_anchor.x >= 0 && text_edit.has_selection(): show_keyboard()
 			drag_anchor = Vector2i(-1, -1)
 		accept_event()
 	elif event is InputEventMouseMotion && drag_anchor.x >= 0 && event.button_mask & MOUSE_BUTTON_MASK_LEFT:
@@ -509,6 +513,29 @@ func _gui_input(event: InputEvent) -> void:
 		else:
 			text_edit.select(drag_anchor.x, drag_anchor.y, at.x, at.y)
 		accept_event()
+
+## Shows the on-screen keyboard (again) with the TextEdit's current text and caret. The phone's
+## keyboard keeps its own copy of both and edits by them: when this overlay moves the caret and
+## the keyboard isn't told, erasing mid-text deletes at the old spot and the text gets garbled.
+## Calling it on every tap also brings the keyboard back after it was closed with the field
+## still focused.
+func show_keyboard() -> void:
+	if !text_edit.editable || !text_edit.virtual_keyboard_enabled: return
+	if !DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return
+	var start = -1
+	var end = text_index(caret_key())
+	if text_edit.has_selection():
+		start = text_index(Vector2i(text_edit.get_selection_from_line(), text_edit.get_selection_from_column()))
+		end = text_index(Vector2i(text_edit.get_selection_to_line(), text_edit.get_selection_to_column()))
+	DisplayServer.virtual_keyboard_show(text_edit.text, text_edit.get_global_rect(),
+		DisplayServer.KEYBOARD_TYPE_MULTILINE, -1, start, end)
+
+## Character index in the whole text of a (line, column) spot.
+func text_index(at: Vector2i) -> int:
+	var index = 0
+	for line in mini(at.x, text_edit.get_line_count()):
+		index += text_edit.get_line(line).length() + 1
+	return index + at.y
 
 ## The caret spot (line, column) nearest to a point.
 func spot_at(point: Vector2) -> Vector2i:

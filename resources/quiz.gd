@@ -24,7 +24,15 @@ const AMBUSH_CHANCE = 1.0 / 3.0
 ## The Recurrence Exam ambushes more often, with more questions, and earlier.
 const RECURRENCE_AMBUSH_CHANCE = 2.0 / 3.0
 const AMBUSH_SIZE = 4
-const RECURRENCE_AMBUSH_SIZE = 8
+## The Recurrence's ambush is part of its question count (QUESTION_COUNTS), not on top of it.
+const RECURRENCE_AMBUSH_SIZE = Vector2i(10, 25)
+## How many questions a quiz asks, by level: [fewest, most]. Ambush questions come on top,
+## except in the Recurrence, whose ambush is part of the count.
+const QUESTION_COUNTS = {0: Vector2i(5, 10), 1: Vector2i(9, 15), 2: Vector2i(9, 15),
+	3: Vector2i(11, 20), 4: Vector2i(15, 30), 5: Vector2i(50, 75)}
+const DEFAULT_QUESTION_COUNT = Vector2i(11, 20)
+## Ambush questions planned when the quiz was made (Recurrence: taken out of its count).
+var planned_ambush:= 0
 ## Seconds left when the rush (or the ambush) starts.
 const RUSH_SECONDS = 90.0
 const RECURRENCE_AMBUSH_SECONDS = 240.0
@@ -50,10 +58,12 @@ static func make(subject_id: int, quiz_level: int, options:= {}) -> Quiz:
 	if !quiz.is_extraordinary() && quiz.get_filtered_questions(!quiz.is_in_journey()).is_empty(): return null
 	quiz.id = Main.data.next_quiz_id()
 	quiz.create()
+	var ambushed = quiz.allows_ambush() && randf() < quiz.get_ambush_chance()
+	if ambushed: quiz.planned_ambush = quiz.roll_ambush_size()
 	if !quiz.generate():
 		quiz.delete()
 		return null
-	if quiz.allows_ambush() && randf() < quiz.get_ambush_chance():
+	if ambushed:
 		quiz.generate_ambush_questions(quiz.has_time_for_ambush())
 	quiz.save()
 	return quiz
@@ -167,10 +177,10 @@ func generate() -> bool:
 	questions.sort_custom(func (question_a: Question, question_b: Question):
 		return question_a.miss_streak > question_b.miss_streak
 	)
-	var min_questions:= 11
-	if level == 4:
-		min_questions += 20
-	var amount = randi() % 10 + min_questions
+	var count: Vector2i = QUESTION_COUNTS.get(level, DEFAULT_QUESTION_COUNT)
+	var amount = randi_range(count.x, count.y)
+	# The Recurrence's ambush is part of its count.
+	if is_recurrence(): amount = maxi(amount - planned_ambush, 1)
 	if speech: amount = 1 + randi() % 3
 	questions = questions.slice(0, amount)
 	questions.shuffle()
@@ -206,6 +216,13 @@ func get_unlocked_children(solved_ids: Array, in_quiz_ids: Array) -> Array[Quest
 func generate_ambush_questions(hidden:= true) -> void:
 	if !allows_ambush(): return
 	var questions = get_ambush_questions()
+	# The Recurrence's ambush is part of its count: too few level-ups due, and other questions
+	# of the subject make up the rest.
+	if is_recurrence() && questions.size() < planned_ambush:
+		var taken = get_questions().map(func (q: Question): return q.id) + questions.map(func (q: Question): return q.id)
+		var extra = get_filtered_questions(!is_in_journey()).filter(func (q: Question): return !(q.id in taken))
+		extra.shuffle()
+		questions.append_array(extra.slice(0, planned_ambush - questions.size()))
 	for question in questions:
 		question.is_ambush = hidden
 		move_question_to_quiz(question, randi() % size())
@@ -281,10 +298,14 @@ func get_ambush_questions() -> Array[Question]:
 		questions = questions.filter(func (question: Question): return question.level in levels)
 	randomize()
 	questions.shuffle()
-	var chosen_ambush_questions = questions.slice(0, RECURRENCE_AMBUSH_SIZE if is_recurrence() else AMBUSH_SIZE)
+	var chosen_ambush_questions = questions.slice(0, planned_ambush if planned_ambush > 0 else roll_ambush_size())
 	for question: Question in chosen_ambush_questions:
 		question.finish_level_up()
 	return chosen_ambush_questions
+
+func roll_ambush_size() -> int:
+	if is_recurrence(): return randi_range(RECURRENCE_AMBUSH_SIZE.x, RECURRENCE_AMBUSH_SIZE.y)
+	return AMBUSH_SIZE
 
 func size() -> int:
 	return DirAccess.get_files_at("user://quizzes/" + str(id).lpad(10, "0")).size()

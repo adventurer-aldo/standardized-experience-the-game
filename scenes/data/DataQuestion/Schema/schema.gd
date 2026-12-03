@@ -1,11 +1,16 @@
 class_name SchemaBoard
 extends Control
 
-## Mindmap canvas. Never empty: it starts with one node. Every node has a "+" on each corner
-## that adds a node linked from it (placed near that corner, wherever there's room), and a
-## delete button while it isn't the only node. Drag a node by its frame to move it.
-## Links are drawn from center to center, with the arrow ending on the linked node's edge.
-## Used by the question editor (allow_alts: each node can hold alternative texts) and the quiz.
+## Schema canvas for the question editor. Never empty: it starts with one box. Each box has
+## two "+" handles: drag one out and let go on empty paper for a new box linked from it, or on
+## another box to link to that one (letting go on a box it already links to takes the link
+## back). Links go one way, with an arrow, and two boxes may link to each other. A box has a
+## delete button while it isn't the only one. Drag a box by its frame to move it.
+## allow_alts: each box can hold alternative texts. The quiz answers on PaperSchema instead.
+##
+## Stored as [{"texts": [...], "links": [indices it points to], "parent": index or -1,
+## "position": [x, y]}]: "parent" (the first box linking to it) keeps older readers working;
+## edges_of() reads both.
 
 signal changed
 
@@ -17,32 +22,74 @@ signal changed
 @export var hand_font:= false
 @export var min_height:= 360.0
 
-enum Status { NONE, RIGHT, WRONG, GHOST }
-const CORNERS = [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
+const CORNERS = [Vector2(-1, 1), Vector2(1, 1)]
 const MARGIN = 12.0
 const NODE_GUESS_SIZE = Vector2(190, 56)
+const DRAG_SLOP = 12.0
+const LINE_COLOR = Color(0.15, 0.15, 0.2, 0.9)
 ## Phones get finger-sized handles and fields (1 on PC).
 static var K:= UI.TYPE_SCALE
 
 var nodes: Array = []
-## Correction-only nodes: [{"node": SchemaNode, "from": SchemaNode or null}]
-var ghosts: Array = []
 var _root_placed:= false
+## Linking in progress: the box dragged from and where the line's end is (board coordinates).
+var link_from: SchemaNode
+var link_to:= Vector2.INF
+
+## The "+" dragged out of a box to link it.
+class LinkHandle extends Control:
+	var node
+	var pressed_at:= Vector2.INF
+
+	func _init(owner_node) -> void:
+		node = owner_node
+		# PASS and accepting its own events: phone sheets only replay taps on STOP controls.
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		focus_mode = Control.FOCUS_CLICK
+		mouse_default_cursor_shape = Control.CURSOR_DRAG
+		tooltip_text = "Drag to empty space for a new linked box, or onto a box to link it."
+
+	func _draw() -> void:
+		var r = size.x / 2.0
+		var c = size / 2.0
+		draw_circle(c, r, Color(1, 1, 1, 0.95))
+		draw_arc(c, r - 1.0, 0, TAU, 24, Color(0.2, 0.3, 0.6, 0.8), 2.0, true)
+		var arm = r * 0.45
+		draw_line(c - Vector2(arm, 0), c + Vector2(arm, 0), Color(0.15, 0.2, 0.45), 2.0, true)
+		draw_line(c - Vector2(0, arm), c + Vector2(0, arm), Color(0.15, 0.2, 0.45), 2.0, true)
+
+	func _gui_input(event: InputEvent) -> void:
+		var board = node.board
+		if event is InputEventMouseButton && event.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			if event.pressed:
+				pressed_at = event.global_position
+			else:
+				if pressed_at != Vector2.INF && pressed_at.distance_to(event.global_position) > SchemaBoard.DRAG_SLOP:
+					board.end_link(board.get_global_transform().affine_inverse() * event.global_position)
+				board.cancel_link()
+				pressed_at = Vector2.INF
+		elif event is InputEventMouseMotion && pressed_at != Vector2.INF && event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			accept_event()
+			if pressed_at.distance_to(event.global_position) > SchemaBoard.DRAG_SLOP:
+				board.link_from = node
+				board.link_to = board.get_global_transform().affine_inverse() * event.global_position
+				board.queue_redraw()
 
 class SchemaNode extends Control:
 	var board
-	var parent_node: SchemaNode
+	## Boxes this one points to.
+	var links: Array = []
 	var center:= Vector2.ZERO:
 		set(value):
 			center = value
 			position = (center - size / 2.0).round()
-	var status:= 0
 	var body: PanelContainer
 	var main_edit: LineEdit
 	var alts_box: VBoxContainer
 	var alt_button: Button
 	var delete_button: Button
-	var corner_buttons: Array = []
+	var handles: Array = []
 	var dragging:= false
 
 	func _init(owner_board, texts: Array) -> void:
@@ -50,34 +97,33 @@ class SchemaNode extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		body = PanelContainer.new()
 		body.mouse_default_cursor_shape = Control.CURSOR_MOVE
+		body.mouse_filter = Control.MOUSE_FILTER_PASS
 		body.gui_input.connect(_on_body_input)
 		add_child(body)
 		var column = VBoxContainer.new()
 		body.add_child(column)
 		var top = HBoxContainer.new()
 		column.add_child(top)
-		main_edit = board.make_edit("Node")
+		main_edit = board.make_edit("Box")
 		main_edit.text = str(texts[0]) if !texts.is_empty() else ""
 		top.add_child(main_edit)
 		alt_button = AnswerCheck.make_button("Alt", "Another accepted way to write it.")
 		alt_button.pressed.connect(func (): add_alt(""))
 		top.add_child(alt_button)
-		delete_button = AnswerCheck.make_button("✕", "Delete this node (its links move to its parent).")
+		delete_button = AnswerCheck.make_button("✕", "Delete this box and its links.")
 		delete_button.pressed.connect(func (): board.delete_node(self))
 		top.add_child(delete_button)
 		alts_box = VBoxContainer.new()
 		column.add_child(alts_box)
 		for i in range(1, texts.size()): add_alt(str(texts[i]))
-		for corner in 4:
-			var plus = AnswerCheck.make_button("+", "Add a linked node")
-			plus.custom_minimum_size = Vector2(22, 22) * SchemaBoard.K
-			plus.add_theme_font_size_override("font_size", int(12 * SchemaBoard.K))
-			plus.pressed.connect(func (): board.add_linked(self, corner))
+		for corner in 2:
+			var plus = LinkHandle.new(self)
 			add_child(plus)
-			corner_buttons.push_back(plus)
+			handles.push_back(plus)
 		body.minimum_size_changed.connect(_fit)
+		body.add_theme_stylebox_override("panel", AnswerCheck.box(Color(1, 0.97, 0.85, 1), Color(0.45, 0.35, 0.1), 3, 10))
 		_fit()
-		set_status(0)
+		refresh_controls()
 
 	func add_alt(text: String) -> void:
 		var row = HBoxContainer.new()
@@ -103,43 +149,33 @@ class SchemaNode extends Control:
 		if !is_instance_valid(body): return
 		body.reset_size()
 		size = body.size
-		var corner_size = Vector2(22, 22) * SchemaBoard.K
-		var h = 11.0 * SchemaBoard.K
-		var spots = [Vector2(-h, -h), Vector2(size.x - h, -h), Vector2(-h, size.y - h), Vector2(size.x - h, size.y - h)]
-		for i in 4:
-			corner_buttons[i].size = corner_size
-			corner_buttons[i].position = spots[i]
+		var handle_size = 24.0 * SchemaBoard.K
+		var h = handle_size / 2.0
+		var spots = [Vector2(-h, size.y - h), Vector2(size.x - h, size.y - h)]
+		for i in 2:
+			handles[i].size = Vector2.ONE * handle_size
+			handles[i].position = spots[i]
 		center = center
 		board.queue_redraw()
 
 	func refresh_controls() -> void:
-		var can_edit = board.editable && status != SchemaBoard.Status.GHOST
+		var can_edit = board.editable
 		main_edit.editable = can_edit
 		alt_button.visible = can_edit && board.allow_alts
 		delete_button.visible = can_edit && board.nodes.size() > 1
-		for plus in corner_buttons: plus.visible = can_edit
+		for plus in handles: plus.visible = can_edit
 		for row in alts_box.get_children():
 			row.get_child(0).editable = can_edit
 			row.get_child(1).visible = can_edit
 		body.mouse_default_cursor_shape = Control.CURSOR_MOVE if can_edit else Control.CURSOR_ARROW
 
-	func set_status(to: int) -> void:
-		status = to
-		var colors = {
-			SchemaBoard.Status.NONE: [Color(1, 0.97, 0.85, 1), Color(0.45, 0.35, 0.1)],
-			SchemaBoard.Status.RIGHT: [Color(0.88, 1, 0.88, 1), AnswerCheck.RIGHT],
-			SchemaBoard.Status.WRONG: [Color(1, 0.88, 0.88, 1), AnswerCheck.WRONG],
-			SchemaBoard.Status.GHOST: [Color(1, 1, 1, 0.92), AnswerCheck.WRONG],
-		}
-		body.add_theme_stylebox_override("panel", AnswerCheck.box(colors[to][0], colors[to][1], 3 if to != SchemaBoard.Status.GHOST else 2, 10))
-		refresh_controls()
-
 	func _on_body_input(event: InputEvent) -> void:
-		if !board.editable || status == SchemaBoard.Status.GHOST: return
+		if !board.editable: return
 		if event is InputEventMouseButton && event.button_index == MOUSE_BUTTON_LEFT:
 			dragging = event.pressed
 			body.accept_event()
 		elif event is InputEventMouseMotion && dragging:
+			body.accept_event()
 			center = board.clamp_center(center + event.relative, size)
 			board.grow_to_fit()
 			board.queue_redraw()
@@ -177,44 +213,56 @@ func make_edit(placeholder: String) -> LineEdit:
 # ------------------------------------------------------------------------------
 # Building
 # ------------------------------------------------------------------------------
-func make_node(texts: Array, parent: SchemaNode, at: Vector2) -> SchemaNode:
+func make_node(texts: Array, at: Vector2) -> SchemaNode:
 	var node = SchemaNode.new(self, texts)
-	node.parent_node = parent
 	add_child(node)
 	nodes.push_back(node)
 	node.center = at
 	refresh_all()
 	return node
 
-func add_linked(from: SchemaNode, corner: int) -> SchemaNode:
-	var direction: Vector2 = CORNERS[corner]
-	var desired = from.center + direction * Vector2(from.size.x / 2.0 + 70 * K, from.size.y / 2.0 + 45 * K)
-	var node = make_node([""], from, find_free_center(desired, NODE_GUESS_SIZE * K))
-	node.main_edit.call_deferred("grab_focus")
+## Letting go of a "+" dragged out of `link_from`: onto a box links to it (or unlinks), onto
+## empty paper makes a new box there, linked.
+func end_link(at: Vector2) -> void:
+	var from: SchemaNode = link_from
+	if from == null || !is_instance_valid(from): return
+	var target = node_at(at)
+	if target == from: return
+	if target != null:
+		if from.links.has(target): from.links.erase(target)
+		else: from.links.push_back(target)
+	else:
+		var node = make_node([""], find_free_center(at, NODE_GUESS_SIZE * K))
+		from.links.push_back(node)
+		node.main_edit.call_deferred("grab_focus")
+	refresh_all()
 	changed.emit()
-	return node
+
+func cancel_link() -> void:
+	link_from = null
+	link_to = Vector2.INF
+	queue_redraw()
+
+func node_at(at: Vector2) -> SchemaNode:
+	for i in range(nodes.size() - 1, -1, -1):
+		if Rect2(nodes[i].position, nodes[i].size).grow(6).has_point(at): return nodes[i]
+	return null
 
 func delete_node(node: SchemaNode) -> void:
 	if nodes.size() <= 1: return
-	var children = children_of(node)
-	var heir: SchemaNode = node.parent_node
-	if heir == null:
-		if children.is_empty(): return
-		heir = children.pop_front()
-		heir.parent_node = null
-	for child in children: child.parent_node = heir
 	nodes.erase(node)
+	for other in nodes: other.links.erase(node)
 	node.queue_free()
 	refresh_all()
 	changed.emit()
 
+## The boxes `node` links to.
 func children_of(node: SchemaNode) -> Array:
-	return nodes.filter(func (other): return other.parent_node == node)
+	return node.links.filter(func (other): return is_instance_valid(other) && nodes.has(other))
 
+## The first box (where the schema started).
 func get_root() -> SchemaNode:
-	for node in nodes:
-		if node.parent_node == null: return node
-	return null
+	return nodes[0] if !nodes.is_empty() else null
 
 func refresh_all() -> void:
 	for node in nodes: node.refresh_controls()
@@ -230,8 +278,6 @@ func node_rects(except: Variant = null) -> Array:
 	var rects = []
 	for node in nodes:
 		if node != except: rects.push_back(Rect2(node.position, node.size).grow(MARGIN))
-	for ghost in ghosts:
-		rects.push_back(Rect2(ghost["node"].position, ghost["node"].size).grow(MARGIN))
 	return rects
 
 ## Nearest center to `desired` where a node of `node_size` overlaps nothing.
@@ -253,92 +299,96 @@ func find_free_center(desired: Vector2, node_size: Vector2) -> Vector2:
 func grow_to_fit() -> void:
 	var bottom = min_height
 	for node in nodes: bottom = maxf(bottom, node.position.y + node.size.y + 40)
-	for ghost in ghosts: bottom = maxf(bottom, ghost["node"].position.y + ghost["node"].size.y + 40)
 	if absf(custom_minimum_size.y - bottom) > 1.0: custom_minimum_size.y = bottom
-
-# ------------------------------------------------------------------------------
-# Correction helpers (quiz)
-# ------------------------------------------------------------------------------
-## A read-only node showing what should be there. Linked from `from` when it's a missing
-## node, or set beside `beside` when it's the fix for a wrong one.
-func add_ghost(text: String, beside: SchemaNode, from: SchemaNode) -> SchemaNode:
-	var ghost = SchemaNode.new(self, [text])
-	add_child(ghost)
-	ghost.set_status(Status.GHOST as int)
-	ghost.main_edit.add_theme_color_override("font_uneditable_color", AnswerCheck.WRONG)
-	var anchor: SchemaNode = beside if beside != null else from
-	var desired = anchor.center + (Vector2(anchor.size.x / 2.0 + ghost.size.x / 2.0 + 16, 0) if beside != null
-		else Vector2(0, anchor.size.y + 50))
-	ghost.center = find_free_center(desired, ghost.size)
-	ghosts.push_back({"node": ghost, "from": from})
-	grow_to_fit()
-	queue_redraw()
-	return ghost
 
 # ------------------------------------------------------------------------------
 # Drawing
 # ------------------------------------------------------------------------------
 func _draw() -> void:
 	for node in nodes:
-		if node.parent_node != null && is_instance_valid(node.parent_node):
-			_draw_link(node.parent_node, node, Color(0.15, 0.15, 0.2, 0.9))
-	for ghost in ghosts:
-		if ghost["from"] != null:
-			_draw_link(ghost["from"], ghost["node"], AnswerCheck.WRONG, true)
+		for target in children_of(node):
+			var both_ways = target.links.has(node)
+			_draw_link(Rect2(node.position, node.size), Rect2(target.position, target.size), LINE_COLOR, both_ways)
+	if link_from != null && is_instance_valid(link_from) && link_to != Vector2.INF:
+		var start = _edge_point(Rect2(link_from.position, link_from.size).grow(3), link_to, link_from.center)
+		draw_line(start, link_to, Color(LINE_COLOR, 0.5), 2.0, true)
+		draw_circle(link_to, 4.0, Color(LINE_COLOR, 0.5))
 
-func _draw_link(from: SchemaNode, to: SchemaNode, color: Color, dashed:= false) -> void:
-	var start = from.center
-	var target = to.center
-	var tip = _edge_point(Rect2(to.position, to.size).grow(3), start, target)
-	if dashed: draw_dashed_line(start, tip, color, 2.0, 8.0)
-	else: draw_line(start, tip, color, 2.0, true)
-	var back = (start - tip).normalized() * 12.0
-	draw_colored_polygon(PackedVector2Array([tip, tip + back.rotated(0.45), tip + back.rotated(-0.45)]), color)
+func _draw_link(from: Rect2, to: Rect2, color: Color, shifted:= false) -> void:
+	var ends = SchemaBoard.link_ends(from, to, shifted)
+	if ends.is_empty(): return
+	draw_line(ends[0], ends[1], color, 2.0, true)
+	var back = (ends[0] - ends[1]).normalized() * 12.0
+	draw_colored_polygon(PackedVector2Array([ends[1], ends[1] + back.rotated(0.45), ends[1] + back.rotated(-0.45)]), color)
 
-## Where the segment from `outside` to the rect's center crosses the rect's border.
-func _edge_point(rect: Rect2, outside: Vector2, center: Vector2) -> Vector2:
+## Where a link from box `from` to box `to` starts and ends (on their edges), or [] when they
+## touch. `shifted`: the two boxes link both ways, so each line keeps to its own side.
+static func link_ends(from: Rect2, to: Rect2, shifted:= false) -> Array:
+	var a = from.get_center()
+	var b = to.get_center()
+	if shifted:
+		var side = (b - a).orthogonal().normalized() * 7.0
+		a += side
+		b += side
+	var start = _edge_point(from.grow(4), b, a)
+	var tip = _edge_point(to.grow(4), a, b)
+	if start.distance_to(tip) < 12.0 || from.grow(4).has_point(tip): return []
+	return [start, tip]
+
+## Where the segment from `outside` to `center` crosses the rect's border.
+static func _edge_point(rect: Rect2, outside: Vector2, center: Vector2) -> Vector2:
 	var direction = outside - center
 	if direction.is_zero_approx(): return center
 	var half = rect.size / 2.0
-	var scale_x = half.x / absf(direction.x) if direction.x != 0 else INF
-	var scale_y = half.y / absf(direction.y) if direction.y != 0 else INF
+	var offset = center - rect.get_center()
+	var scale_x = (half.x - signf(direction.x) * offset.x) / absf(direction.x) if direction.x != 0 else INF
+	var scale_y = (half.y - signf(direction.y) * offset.y) / absf(direction.y) if direction.y != 0 else INF
 	return center + direction * minf(minf(scale_x, scale_y), 1.0)
 
 # ------------------------------------------------------------------------------
 # Data
 # ------------------------------------------------------------------------------
-## [{"texts": [...], "parent": index or -1, "position": [x, y]}], root first, parents before children.
+## [from, to] index pairs of every link in stored data (old "parent" ones and "links").
+static func edges_of(data: Array) -> Array:
+	var edges = []
+	for i in data.size():
+		if !(data[i] is Dictionary): continue
+		var parent = int(data[i].get("parent", -1))
+		if parent >= 0 && parent < data.size() && parent != i && !edges.has([parent, i]): edges.push_back([parent, i])
+		for target in Array(data[i].get("links", [])):
+			var t = int(target)
+			if t >= 0 && t < data.size() && t != i && !edges.has([i, t]): edges.push_back([i, t])
+	return edges
+
 func get_data() -> Array:
-	var ordered = []
-	var queue = [get_root()]
-	while !queue.is_empty():
-		var node = queue.pop_front()
-		if node == null: continue
-		ordered.push_back(node)
-		queue.append_array(children_of(node))
-	return ordered.map(func (node): return {
-		"texts": node.get_texts(),
-		"parent": ordered.find(node.parent_node),
-		"position": [node.center.x, node.center.y],
-	})
+	return nodes.map(func (node):
+		var parent = -1
+		for i in nodes.size():
+			if nodes[i].links.has(node):
+				parent = i
+				break
+		return {
+			"texts": node.get_texts(),
+			"links": children_of(node).map(func (target): return nodes.find(target)),
+			"parent": parent,
+			"position": [node.center.x, node.center.y],
+		})
 
 func clear() -> void:
 	for node in nodes: node.queue_free()
-	for ghost in ghosts: ghost["node"].queue_free()
 	nodes.clear()
-	ghosts.clear()
 
 func set_data(data: Array) -> void:
 	clear()
-	for entry in data:
-		if !(entry is Dictionary): continue
-		var parent_index = int(entry.get("parent", -1))
-		var parent = nodes[parent_index] if parent_index >= 0 && parent_index < nodes.size() else null
+	var entries = data.filter(func (entry): return entry is Dictionary)
+	for entry in entries:
 		var at = entry.get("position", [0, 0])
-		make_node(Array(entry.get("texts", [""])), parent, Vector2(float(at[0]), float(at[1])))
+		make_node(Array(entry.get("texts", [""])), Vector2(float(at[0]), float(at[1])))
+	for edge in edges_of(entries):
+		nodes[edge[0]].links.push_back(nodes[edge[1]])
 	if nodes.is_empty():
 		_root_placed = false
-		make_node([""], null, Vector2(maxf(size.x, 400.0) / 2.0, 50))
+		make_node([""], Vector2(maxf(size.x, 400.0) / 2.0, 50))
 		if size.x > 0: _root_placed = true
 	else:
 		_root_placed = true

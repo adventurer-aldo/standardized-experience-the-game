@@ -36,13 +36,22 @@ var _stroking:= false
 var _flashes: Dictionary = {} # area index -> {"color": Color, "time": float}
 var _clock:= 0.0
 
+## The height it was given (by its scene); with no image yet it takes half of that.
+var _base_height:= -1.0
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	resized.connect(_fit_height)
 	set_process(false)
+	_fit_height()
 
 func _fit_height() -> void:
-	if texture == null || size.x <= 0: return
+	if _base_height < 0.0 && custom_minimum_size.y > 0.0: _base_height = custom_minimum_size.y
+	if texture == null:
+		# Nothing to show yet: no need for the whole room.
+		if _base_height > 0.0: custom_minimum_size.y = _base_height / 2.0
+		return
+	if size.x <= 0: return
 	var wanted = minf(size.x * texture.get_height() / maxf(texture.get_width(), 1.0), max_height)
 	if absf(custom_minimum_size.y - wanted) > 1.0:
 		custom_minimum_size.y = wanted

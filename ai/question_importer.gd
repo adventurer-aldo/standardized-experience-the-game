@@ -28,7 +28,7 @@ extends Node
 ##   "type": "open" | "choice" | "match" | "table" | "schema", or ["open", "choice"]
 ##        (Open and Choice are the only types that combine; the quiz picks one at random).
 ##        "label" can't be imported: it needs an image, add it in the app.
-##   "params": any of "strict", "order", "gap", "shuffle", "multichoice"
+##   "params": any of "strict", "order", "gap", "shuffle", "multichoice", "unit"
 ##        strict      every type: case-sensitive answers. On Choice: every option is marked V/F.
 ##        order       Open: the answer items must be written in their order.
 ##        gap         Open: "q" holds one "{_}" per blank, answer item i fills blank i
@@ -36,6 +36,8 @@ extends Node
 ##        shuffle     Match: column A is shuffled too. Table: rows/columns are shuffled.
 ##        multichoice Choice: more than one option may be picked even with one right answer
 ##                    (automatic with two or more right answers).
+##        unit        Choice (V/F) and Table: graded as one whole (all right or wrong) instead
+##                    of each V/F or open cell earning its own share.
 ##   Per type, what the entry carries (alternatives: an Array of Strings, or one String):
 ##   open    "a" as above.
 ##   choice  "a" = the right options (one item each), "wrong": [["Distractor", "alt"], ...]
@@ -191,10 +193,11 @@ static func import_sections(subject_id: int, base_tags: Array, sections: Array, 
 
 # ---- Building question data --------------------------------------------------
 const TYPE_FLAGS := {"open": "is_open", "choice": "is_choice", "match": "is_connect", "table": "is_table", "schema": "is_schema"}
-const PARAM_FLAGS := {"strict": "is_strict", "order": "is_order", "gap": "is_gap", "shuffle": "is_shuffle", "multichoice": "is_multichoice"}
+const PARAM_FLAGS := {"strict": "is_strict", "order": "is_order", "gap": "is_gap", "shuffle": "is_shuffle", "multichoice": "is_multichoice", "unit": "is_unit"}
 ## Which types each parameter does something for (same as the app's editor shows them).
 const PARAM_TYPES := {"strict": ["open", "choice", "match", "table", "schema"], "order": ["open"],
-	"gap": ["open", "table"], "shuffle": ["match", "table"], "multichoice": ["choice"]}
+	"gap": ["open", "table"], "shuffle": ["match", "table"], "multichoice": ["choice"],
+	"unit": ["choice", "table"]}
 ## Fields that only make sense with a given type.
 const TYPE_CONTENT := {"wrong": "choice", "pairs": "match", "table": "table", "schema": "schema"}
 const SCHEMA_STEP := Vector2(230, 130)

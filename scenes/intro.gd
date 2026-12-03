@@ -4,8 +4,6 @@ extends ColorRect
 signal subjects_completed
 signal questions_completed
 signal deletions_completed
-var base = "https://standardized-experience-cloud.adventureraldo.workers.dev"
-var append = "?last_sync_time={sync}"
 
 const TAGLINES = "res://texts/taglines.txt"
 
@@ -21,17 +19,16 @@ func _ready() -> void:
 	await Main.wipe_finished
 	await get_tree().create_timer(1).timeout
 	print("The system is ", OS.get_model_name())
+	if !Main.data.has_welcomed:
+		Main.go("welcome")
+		return
+	# Installs that skipped or missed the soundtrack download try again, quietly.
+	if SoundtrackDownload.is_needed(): SoundtrackDownload.get_instance().start()
 	Main.go("main")
 
+## Retired: syncing happens in the Sync screen now (see Cloud and sync_hub.gd).
 func sync():
-	var fin_append = append.format({"sync": Main.data.last_sync_time})
-	$SubjectRequest.request(base + "/api/subjects/" + fin_append, [], HTTPClient.METHOD_GET)
-	await subjects_completed
-	$QuestionRequest.request(base + "/api/questions/" + fin_append, [], HTTPClient.METHOD_GET)
-	await questions_completed
-	$DeleteRequest.request(base + "/api/deletions/" + fin_append, [], HTTPClient.METHOD_GET)
-	await deletions_completed
-	Main.sync()
+	pass
 
 func _on_subject_request_request_completed(result: int, _response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result == 0:

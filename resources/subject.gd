@@ -16,6 +16,9 @@ extends Resource
 ## Negative grading levels 1 and 2 (see Data.negative_grade) only apply to subjects allowing it.
 ## Local only for now.
 @export var allows_negative_grade:= false
+## Journeys: an average of Chair.EXEMPT_GRADE or more skips the exam. Off: everyone admitted sits
+## the exam (they can still fail admission). Local only for now.
+@export var allows_exemption:= true
 ## Words that count as the same in this subject only, on top of the global ones (see Synonyms).
 ## Local only for now.
 @export var synonym_groups: Array = []
@@ -35,13 +38,9 @@ extends Resource
 @export_category("Stats")
 @export var last_time_saved:= Time.get_unix_time_from_system()
 
+## The cloud's copy: every saved property. See Cloud.
 func get_dictionary() -> Dictionary:
-	var res: Dictionary
-	var elements: PackedStringArray = ['id','title','description',
-	'last_question_id','is_journey_eligible', 'last_time_saved']
-	for element in elements:
-		res[element] = get(element)
-	return res
+	return {"local_id": id, "data": Cloud.encode(self)}
 
 ## The icon chosen for it, or null for the default.
 func get_icon() -> Texture2D:
@@ -110,8 +109,7 @@ func save(post:= true) -> void:
 		DirAccess.make_dir_recursive_absolute(get_dir_path())
 	ResourceSaver.save(self, get_file_path(), ResourceSaver.FLAG_COMPRESS)
 	if post:
-		Main.get_node("SubjectHTTP").request("https://standardized-experience-cloud.adventureraldo.workers.dev/api/subject/", ["Content-type: application/json"], HTTPClient.METHOD_POST,
-		JSON.stringify([get_dictionary()]))
+		Cloud.send("/api/subjects", HTTPClient.METHOD_POST, [get_dictionary()])
 
 ## Marks the subject as just edited (a question was created, edited or deleted).
 ## Only call this for real content edits: it decides the "last edited" sort order.
@@ -126,13 +124,11 @@ func recompute_last_edit(questions: Array[Question]) -> void:
 	if latest > 0:
 		last_time_saved = latest
 
+## Takes the cloud's copy ({local_id, data}) back in. Experience is worked out again here.
 func absorb_dictionary(dict: Dictionary) -> void:
-	id = dict["local_id"]
-	title = dict["title"]
-	description = dict["description"]
-	last_time_saved = dict["last_time_saved"]
-	is_journey_eligible = dict["is_journey_eligible"]
-	last_question_id = dict["last_question_id"]
+	var values: Dictionary = dict.get("data", dict)
+	Cloud.decode(self, values)
+	id = int(dict.get("local_id", values.get("id", id)))
 
 func update_experience() -> void:
 	var questions := get_questions()

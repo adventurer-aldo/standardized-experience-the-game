@@ -7,7 +7,18 @@ extends Resource
 @export var last_name:= ""
 @export var timezone: Timezone.Zone = Timezone.Zone.UTC
 @export var birthday:= 0.0
-@export var last_sync_time:= 0
+## Picture shown for the player (a square PNG); "" = their initials. Set in the Welcome flow.
+@export var profile_picture_path:= ""
+## The Welcome flow (scenes/welcome) runs once, on the first start.
+@export var has_welcomed:= false
+@export_category("Cloud")
+## The SERVER's time (unix seconds) at the last pull: send it back as ?since=. Never this device's clock.
+@export var last_sync_time:= 0.0
+## "" = Cloud.DEFAULT_SERVER.
+@export var cloud_server:= ""
+## Account the app syncs with. While accounts are being tried out: admin / password.
+@export var cloud_username:= "admin"
+@export var cloud_password:= "password"
 @export_category("IDs")
 @export var last_journey_id:= 0
 @export var last_subject_id := 0
@@ -42,6 +53,12 @@ extends Resource
 @export var journey_mode:= 0
 ## Leave out the quiz sheet's blank fields to fill in (Name, Student number...): just the questions.
 @export var hide_quiz_fields:= false
+## A faint icon of each question's type after its text on quizzes (see TypeIcon).
+@export var question_type_icons:= true
+## Questions worth more the more they ask (see OpenAttempt.weight), instead of all the same.
+@export var weighted_grades:= true
+## Each question shows what it's worth after its text: "(1,5V)".
+@export var show_question_weights:= true
 ## The soundtrack to play (a path from Soundtrack.list_available()); "" = the default one.
 @export var soundtrack_path:= ""
 ## Light or dark look (see Appearance): 0 match the device, 1 light, 2 dark, 3 by the clock.

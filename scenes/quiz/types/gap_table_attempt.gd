@@ -39,7 +39,6 @@ func setup(with_question: Question) -> void:
 		opened.push_back(range(cols.size()).map(func (c): return bool(cols[c][r].get("is_open", false))))
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 6)
-	add_child(AnswerCheck.make_label("Build the table: add the rows and columns it needs. The first row and column are its headings.", false, 14, Color(0.25, 0.25, 0.3)))
 	var bar = HBoxContainer.new()
 	for spec in [["+ Row", 1, 0], ["− Row", -1, 0], ["+ Column", 0, 1], ["− Column", 0, -1]]:
 		var button = AnswerCheck.make_button(spec[0])
@@ -84,6 +83,12 @@ func resize_grid(rows: int, columns: int) -> void:
 
 func written() -> Array:
 	return edits.map(func (row): return row.map(func (edit): return edit.text.strip_edges()))
+
+## Worth: the length of everything the table holds (see AnswerCheck.text_weight).
+func weight() -> float:
+	var texts = []
+	for row in expected: texts.append_array(row)
+	return AnswerCheck.text_weight(texts)
 
 func is_blank() -> bool:
 	return written().all(func (row): return row.all(func (text): return text.is_empty()))
