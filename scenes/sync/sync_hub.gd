@@ -829,7 +829,9 @@ func download_shared(owner: int, sid: int) -> void:
 	subject.cloud_subject_id = sid
 	subject.cloud_allow_local = bool(archive.get("allow_local", true))
 	var listed = shared_subjects.filter(func (x): return int(x.owner_id) == owner && int(x.local_id) == sid)
-	if !listed.is_empty(): subject.cloud_owner_name = str(listed[0].owner_name)
+	if !listed.is_empty():
+		subject.cloud_owner_name = str(listed[0].owner_name)
+		subject.cloud_role = str(listed[0].role)
 	subject.save(false)
 
 	# Their media ids -> ours (new ids the first time; the same ones after).
@@ -854,9 +856,10 @@ func download_shared(owner: int, sid: int) -> void:
 	var got = 0
 	for their_id in map.keys():
 		var ours = int(map[their_id])
-		if FileAccess.file_exists(Mediaset.path_for(ours)): continue
+		if SecureStore.has_media(ours): continue
 		var m = await Cloud.request("/api/subjects/%d/media/%d%s" % [sid, int(their_id), oq], HTTPClient.METHOD_GET, null, PackedStringArray(), 120.0)
-		if m.ok && write_media(ours, m.bytes): got += 1
+		# Someone else's media is stored encrypted, like their questions.
+		if m.ok && SecureStore.save_media_bytes(ours, m.bytes): got += 1
 	# Questions removed from the shared subject go from the copy too.
 	var removed = 0
 	for question in subject.get_questions():

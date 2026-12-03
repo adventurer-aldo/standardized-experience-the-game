@@ -13,12 +13,16 @@ extends RefCounted
 ## Subject files (.tres: title, description, look) stay plain: they hold no question content.
 
 const EXT = ".sec"
+## Media of shared copies: the .res file's bytes, encrypted. Videos stay plain (Godot plays them
+## from a file path), and encrypted media gets no thumbnail in the media library.
+const MEDIA_EXT = ".msec"
 const KEY_FILE = "user://e2e/store.key"
 const PEPPER = "se5:local-store:v1:6b1f0c2e9d4a47e8b3c5a17f20d98e64"
 
 static var _key:= PackedByteArray()
 static var _cache: Dictionary = {} # path -> WeakRef(Question): one instance per file, like ResourceLoader
 static var _secure_subjects: Dictionary = {} # subject id -> bool
+static var _media_cache: Dictionary = {} # media id -> WeakRef(Mediaset)
 
 static func key() -> PackedByteArray:
 	if _key.is_empty():
@@ -98,6 +102,75 @@ static func remove_any(base_path: String) -> void:
 	_cache.erase(base_path + EXT)
 
 # ==============================================================================
+# MEDIA
+# ==============================================================================
+static func media_path(media_id: int) -> String:
+	return Mediaset.DIR + str(media_id).lpad(10, "0") + MEDIA_EXT
+
+static func has_media(media_id: int) -> bool:
+	return FileAccess.file_exists(Mediaset.path_for(media_id)) || FileAccess.file_exists(media_path(media_id))
+
+static func save_media_bytes(media_id: int, bytes: PackedByteArray) -> bool:
+	DirAccess.make_dir_recursive_absolute(Mediaset.DIR)
+	var f = FileAccess.open_encrypted(media_path(media_id), FileAccess.WRITE, key())
+	if f == null: return false
+	f.store_buffer(bytes)
+	f.close()
+	_media_cache.erase(media_id)
+	return true
+
+## Decrypts into memory. Godot loads resources from files only, so it's written to a temporary
+## file that is removed as soon as it's loaded (pictures and sounds live in memory after that).
+static func load_media(media_id: int) -> Mediaset:
+	if _media_cache.has(media_id):
+		var alive = _media_cache[media_id].get_ref()
+		if alive != null: return alive
+	var path = media_path(media_id)
+	if !FileAccess.file_exists(path): return null
+	var f = FileAccess.open_encrypted(path, FileAccess.READ, key())
+	if f == null: return null
+	var bytes = f.get_buffer(f.get_length())
+	f.close()
+	var temp = "user://.m%s.res" % Marshalls.raw_to_base64(Crypto.new().generate_random_bytes(9)).replace("/", "_").replace("+", "-")
+	var t = FileAccess.open(temp, FileAccess.WRITE)
+	t.store_buffer(bytes)
+	t.close()
+	var media = ResourceLoader.load(temp, "", ResourceLoader.CACHE_MODE_IGNORE) as Mediaset
+	DirAccess.remove_absolute(temp)
+	if media != null:
+		media.id = media_id # the owner's file carries their id; this device knows it by ours
+		_media_cache[media_id] = weakref(media)
+	return media
+
+## A plain .res becomes encrypted (its list thumbnail goes too).
+static func encrypt_media(media_id: int) -> bool:
+	var plain = Mediaset.path_for(media_id)
+	if !FileAccess.file_exists(plain): return false
+	if !save_media_bytes(media_id, FileAccess.get_file_as_bytes(plain)): return false
+	DirAccess.remove_absolute(plain)
+	DirAccess.remove_absolute(Mediaset.info_path_for(media_id))
+	return true
+
+static func decrypt_media(media_id: int) -> bool:
+	var path = media_path(media_id)
+	if !FileAccess.file_exists(path): return false
+	var f = FileAccess.open_encrypted(path, FileAccess.READ, key())
+	if f == null: return false
+	var bytes = f.get_buffer(f.get_length())
+	f.close()
+	var out = FileAccess.open(Mediaset.path_for(media_id), FileAccess.WRITE)
+	out.store_buffer(bytes)
+	out.close()
+	DirAccess.remove_absolute(path)
+	_media_cache.erase(media_id)
+	# Its id inside the file becomes ours, so saving it (and its thumbnail) lands in the right place.
+	var media = ResourceLoader.load(Mediaset.path_for(media_id), "", ResourceLoader.CACHE_MODE_IGNORE) as Mediaset
+	if media != null:
+		media.id = media_id
+		media.save()
+	return true
+
+# ==============================================================================
 # CONVERTING
 # ==============================================================================
 ## Encrypts a subject's plain question files (shared copies saved before encryption existed).
@@ -129,12 +202,13 @@ static func decrypt_subject_files(subject: Subject) -> int:
 			done += 1
 	return done
 
-## Startup: any shared copy still holding plain question files gets them encrypted.
+## Startup: any shared copy still holding plain question or media files gets them encrypted.
 static func secure_existing() -> void:
 	for subject in Main.data.get_subjects():
 		if subject == null || !subject.is_shared_copy(): continue
 		var plain = Array(DirAccess.get_files_at(subject.get_dir_path())).any(func (f): return f.get_extension() == "tres")
 		if plain: encrypt_subject_files(subject)
+		for media_id in subject.cloud_media_map.values(): encrypt_media(int(media_id))
 
 # ==============================================================================
 # MAKE LOCAL — someone else's subject becomes this learner's own (local ownership)
@@ -147,6 +221,7 @@ static func make_local(subject: Subject) -> Dictionary:
 	var res = await Cloud.request("/api/subjects/%d?owner=%d" % [subject.cloud_subject_id, subject.cloud_owner_id], HTTPClient.METHOD_GET, null, PackedStringArray(), 10.0)
 	if res.ok && res.json is Dictionary: allowed = bool(res.json.get("allow_local", allowed))
 	if !allowed: return {"ok": false, "error": "its owner keeps it from being made local"}
+	var media_ids = subject.cloud_media_map.values()
 	subject.origin_owner_id = subject.cloud_owner_id
 	subject.origin_subject_id = subject.cloud_subject_id
 	subject.made_local_at = Time.get_unix_time_from_system()
@@ -154,4 +229,6 @@ static func make_local(subject: Subject) -> Dictionary:
 	subject.cloud_subject_id = 0
 	subject.cloud_media_map = {}
 	subject.save(false)
-	return {"ok": true, "questions": decrypt_subject_files(subject)}
+	var count = decrypt_subject_files(subject)
+	for media_id in media_ids: decrypt_media(int(media_id))
+	return {"ok": true, "questions": count}

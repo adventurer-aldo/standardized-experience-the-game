@@ -41,6 +41,12 @@ extends Resource
 ## their own — remembered so it works offline. Checked again with the server when online.
 @export var cloud_owner_name:= ""
 @export var cloud_allow_local:= true
+## This learner's role on it ("maintainer" or "contributor"). Maintainers may edit it in the app;
+## their changes go to the owner's library (see Question.send_to_owner).
+@export var cloud_role:= ""
+
+func is_maintained_here() -> bool:
+	return is_shared_copy() && cloud_role == "maintainer"
 ## Where a subject made local came from (kept for credit): its owner's id, its id there, when.
 @export var origin_owner_id:= 0
 @export var origin_subject_id:= 0
@@ -56,7 +62,7 @@ extends Resource
 
 ## The cloud's copy: every saved property. See Cloud.
 func get_dictionary() -> Dictionary:
-	return {"local_id": id, "data": Cloud.encode(self, ["cloud_owner_id", "cloud_subject_id", "cloud_media_map", "cloud_owner_name", "cloud_allow_local"])}
+	return {"local_id": id, "data": Cloud.encode(self, ["cloud_owner_id", "cloud_subject_id", "cloud_media_map", "cloud_owner_name", "cloud_allow_local", "cloud_role"])}
 
 ## A downloaded copy of someone else's shared subject (not the player's own).
 func is_shared_copy() -> bool:

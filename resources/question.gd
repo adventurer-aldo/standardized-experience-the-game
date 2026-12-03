@@ -273,6 +273,7 @@ func build_table_layout() -> Array:
 static func load_mediaset(id_to_load: int) -> Mediaset:
 	if id_to_load <= 0: return null
 	var path = "user://mediasets/" + str(id_to_load).lpad(10, '0') + ".res"
+	if !FileAccess.file_exists(path): return SecureStore.load_media(id_to_load) # someone else's, encrypted
 	if !ResourceLoader.exists(path): return null
 	return ResourceLoader.load(path) as Mediaset
 
@@ -288,7 +289,7 @@ func get_subject() -> Subject:
 	return ResourceLoader.load("user://subjects/" + str(subject_id).lpad(10, '0') + ".tres")
 
 func get_mediaset() -> Mediaset:
-	return ResourceLoader.load("user://mediasets/" + str(mediaset_id).lpad(10, '0') + ".res")
+	return load_mediaset(mediaset_id)
 
 func get_or_create_mediaset() -> Mediaset:
 	if has_media():
@@ -331,12 +332,37 @@ func erase(post:= true) -> void:
 	SecureStore.remove_any(get_base_path())
 	if post && !is_in_shared_copy():
 		Cloud.send("/api/questions/%d/%d" % [subject_id, id], HTTPClient.METHOD_DELETE, null)
+	elif post && get_subject() != null && get_subject().is_maintained_here():
+		var s = get_subject()
+		Cloud.send("/api/questions/%d/%d?owner=%d" % [s.cloud_subject_id, id, s.cloud_owner_id], HTTPClient.METHOD_DELETE, null)
 
 func save(post:= true) -> void:
 	if SecureStore.is_secure_subject(subject_id): SecureStore.save_question(self, get_file_path())
 	else: ResourceSaver.save(self, get_file_path(), ResourceSaver.FLAG_COMPRESS)
 	if post && !is_in_shared_copy():
 		Cloud.send("/api/questions", HTTPClient.METHOD_POST, [get_dictionary()])
+	elif post && get_subject() != null && get_subject().is_maintained_here():
+		send_to_owner()
+
+## A maintainer's edit, into the owner's library: with the owner's subject id and media ids (this
+## device renumbered both), without this learner's progress (the server keeps the owner's).
+func send_to_owner() -> void:
+	var s = get_subject()
+	var back = {}
+	for theirs in s.cloud_media_map: back[int(s.cloud_media_map[theirs])] = int(theirs)
+	var data = Cloud.encode(self, Cloud.QUIZ_ONLY)
+	data.subject_id = s.cloud_subject_id
+	# Media new on this device has no place in the owner's library: leave theirs as it was.
+	for key in ["mediaset_id", "label_mediaset_id"]:
+		if int(data.get(key, 0)) > 0:
+			if back.has(int(data[key])): data[key] = back[int(data[key])]
+			else: data.erase(key)
+	for list_key in ["answer", "choices"]:
+		for entry in data.get(list_key, []):
+			if entry is Dictionary && int(entry.get("mediaset_id", 0)) > 0:
+				entry.mediaset_id = back.get(int(entry.mediaset_id), 0)
+	Cloud.send("/api/subjects/%d/questions/sync?owner=%d" % [s.cloud_subject_id, s.cloud_owner_id], HTTPClient.METHOD_POST,
+		[{"local_id": id, "data": data}])
 
 func save_to_quiz(quiz_id: int, attempt_id:= id):
 	appearances += 1

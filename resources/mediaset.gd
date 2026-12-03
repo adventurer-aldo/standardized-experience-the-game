@@ -192,6 +192,8 @@ static func load_info(media_id: int) -> MediasetInfo:
 	var path = info_path_for(media_id)
 	if FileAccess.file_exists(path):
 		return ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as MediasetInfo
+	# Someone else's media (encrypted) gets no thumbnail lying around.
+	if !FileAccess.file_exists(path_for(media_id)): return null
 	var media = Question.load_mediaset(media_id)
 	if media == null: return null
 	media.save_info()

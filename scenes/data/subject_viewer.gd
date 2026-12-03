@@ -53,8 +53,10 @@ func build() -> void:
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	heading.add_child(subtitle)
 	bar.add_child(heading)
+	if subject.is_maintained_here():
+		bar.add_child(UI.button("Edit", open_editor, UI.Kind.PRIMARY))
 	if subject.cloud_allow_local:
-		bar.add_child(UI.button("Make it mine", confirm_make_local, UI.Kind.PRIMARY))
+		bar.add_child(UI.button("Make it mine", confirm_make_local, UI.Kind.SECONDARY if subject.is_maintained_here() else UI.Kind.PRIMARY))
 
 	if !subject.description.is_empty():
 		var about = UI.label(subject.description, 15, UI.MUTED)
@@ -182,6 +184,17 @@ func confirm_make_local() -> void:
 		Main.toast("“%s” is yours now" % subject.title)
 		close()))
 	modal.footer.add_child(UI.button("Cancel", modal.close, UI.Kind.SECONDARY))
+
+## Maintainers edit in the ordinary editor; their saves go to the owner (Question.send_to_owner).
+func open_editor() -> void:
+	var path = "res://scenes/data/data_question.tscn"
+	if Main.is_desktop_next(): path = "res://scenes/desktop_next/parts/question_editor_next.tscn"
+	elif Main.is_mobile(): path = "res://scenes/mobile/library/question_editor_mobile.tscn"
+	var editor = load(path).instantiate()
+	editor.subject_id = subject_id
+	editor.title = subject.title
+	get_parent().add_child(editor)
+	queue_free()
 
 ## Back (its button, or the system Back).
 func go_back() -> void:

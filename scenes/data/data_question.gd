@@ -545,6 +545,17 @@ var media_note: Label
 var reuse_button: Button
 
 func add_media_button() -> void:
+	# Editing someone else's subject (as its maintainer): new media can't go into their library.
+	if subject != null && subject.is_shared_copy():
+		var note = Label.new()
+		note.text = "Editing %s's subject: changes go to their copy. Media can't be changed here." % (subject.cloud_owner_name if !subject.cloud_owner_name.is_empty() else "another learner")
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.add_theme_color_override("font_color", UI.MUTED)
+		$Items/ScrollData/Data/Question.add_child(note)
+		$Items/ScrollData/Data/Question.move_child(note, 0)
+		media_button = Button.new() # kept off-screen so the rest of the editor works unchanged
+		media_note = Label.new()
+		return
 	media_button = Button.new()
 	media_button.text = "🖼 Media"
 	media_button.focus_mode = Control.FOCUS_NONE
