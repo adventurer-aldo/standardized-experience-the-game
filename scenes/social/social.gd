@@ -61,6 +61,7 @@ func _ready() -> void:
 	me = Main.data.cloud_user_id
 	status("")
 	await refresh()
+	load_achievements()
 	var timer = Timer.new()
 	timer.wait_time = POLL_SECONDS
 	timer.timeout.connect(poll)
@@ -319,8 +320,21 @@ func refresh() -> void:
 	incoming = res.incoming
 	fill_list()
 
+var achievements: Dictionary = {}
+
+func load_achievements() -> void:
+	var res = await Cloud.request("/api/learning/achievements")
+	if res.ok && res.json is Dictionary:
+		achievements = res.json
+		fill_list()
+
 func fill_list() -> void:
 	for c in list_box.get_children(): c.queue_free()
+	if !achievements.is_empty():
+		var got = achievements.achievements.filter(func (a): return a.unlocked_at != null).size()
+		var row = person_row({"display_name": "Achievements", "avatar": ""}, "%d points · %d of %d unlocked" % [int(achievements.points), got, achievements.achievements.size()],
+			[label("›", 22, colors.muted)], show_achievements)
+		list_box.add_child(grouped([row]))
 	if !incoming.is_empty():
 		list_box.add_child(section_header("Friend requests"))
 		var rows = []
@@ -396,6 +410,49 @@ func poll() -> void:
 	if !open_with.is_empty() && counts.has(int(open_with.id)): fill_chat()
 	Main.heartbeat()
 
+## The learner's achievements, in the chat pane (or pushed over the list on phones).
+func show_achievements() -> void:
+	open_with = {}
+	composer.get_parent().get_parent().hide() # no composer here
+	for c in chat_header.get_children(): c.queue_free()
+	if phone: chat_header.add_child(text_button("‹ Messages", colors.blue, close_chat))
+	chat_header.add_child(label("Achievements", 20, colors.ink, true))
+	for c in chat_box.get_children(): c.queue_free()
+	var list = achievements.achievements.duplicate()
+	list.sort_custom(func (a, b): return (a.unlocked_at != null) && (b.unlocked_at == null))
+	for a in list:
+		var unlocked = a.unlocked_at != null
+		var card = PanelContainer.new()
+		card.add_theme_stylebox_override("panel", flat(colors.card if !phone else colors.bg.lerp(colors.card, 0.6), 14, Vector4(14, 12, 14, 12)))
+		var row = HBoxContainer.new()
+		row.add_theme_constant_override("separation", int(14 * s))
+		card.add_child(row)
+		var tile = label(str(a.icon), 30, Color.WHITE)
+		tile.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tile.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tile.custom_minimum_size = Vector2.ONE * 58 * s
+		tile.add_theme_stylebox_override("normal", flat(Color("f2b630") if unlocked else colors.field, 14))
+		tile.modulate.a = 1.0 if unlocked else 0.45
+		row.add_child(tile)
+		var texts = VBoxContainer.new()
+		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		texts.add_theme_constant_override("separation", 0)
+		texts.add_child(label(str(a.title), 17, colors.ink if unlocked else colors.muted, true))
+		var d = label(str(a.description), 14, colors.muted)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		texts.add_child(d)
+		var subjects = a.get("subjects", [])
+		var extra = "%d%% unlock rate" % roundi(float(a.unlock_rate) * 100)
+		if subjects is Array && !subjects.is_empty(): extra += " · " + ", ".join(subjects.map(func (x): return str(x.title)))
+		texts.add_child(label(extra, 12, colors.muted))
+		row.add_child(texts)
+		row.add_child(label("%d pts" % int(a.points), 15, Color("f2b630") if unlocked else colors.muted, true))
+		chat_box.add_child(card)
+	if phone:
+		chat_view.show()
+		chat_view.position.x = size.x
+		create_tween().tween_property(chat_view, "position:x", 0.0, 0.42).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+
 # ==============================================================================
 # CHAT
 # ==============================================================================
@@ -468,6 +525,7 @@ func refresh_send() -> void:
 
 func open_chat(person: Dictionary) -> void:
 	open_with = person
+	composer.get_parent().get_parent().show()
 	unread.erase(int(person.id))
 	for c in chat_header.get_children(): c.queue_free()
 	if phone: chat_header.add_child(text_button("‹ Messages", colors.blue, close_chat))

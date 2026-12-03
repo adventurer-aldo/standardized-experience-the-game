@@ -112,8 +112,105 @@ func scene_path(key: String) -> String:
 
 ## Changes to a screen by name (see SCENES).
 func go(key: String) -> void:
+	if key == "quiz": quiz_keys.clear()
 	get_tree().change_scene_to_file(scene_path(key))
 	heartbeat.call_deferred()
+
+# ==============================================================================
+# LEARNING REPORTS — each finished quiz and where the learner stands in its subject go to the
+# cloud (achievements, friends' rankings, fair play). Offline, they wait in a queue.
+# ==============================================================================
+const LEARNING_QUEUE = "user://learning_queue.json"
+## Key-press times (ms) during the current quiz: only their rhythm is reported, never the keys.
+var quiz_keys: PackedInt64Array = []
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey && event.pressed && !event.echo && event.unicode != 0 && current_key() == "quiz":
+		quiz_keys.push_back(Time.get_ticks_msec())
+
+## {keystrokes, key_mean_ms, key_sd_ms}: the gaps between presses while typing (pauses of a
+## second and a half or more are thinking, not typing, and are left out).
+func typing_stats() -> Dictionary:
+	var gaps: Array = []
+	for i in range(1, quiz_keys.size()):
+		var gap = quiz_keys[i] - quiz_keys[i - 1]
+		if gap < 1500: gaps.push_back(float(gap))
+	var mean = 0.0
+	for g in gaps: mean += g
+	mean = mean / gaps.size() if !gaps.is_empty() else 0.0
+	var variance = 0.0
+	for g in gaps: variance += (g - mean) * (g - mean)
+	var sd = sqrt(variance / gaps.size()) if !gaps.is_empty() else 0.0
+	return {"keystrokes": quiz_keys.size(), "key_mean_ms": snappedf(mean, 0.1), "key_sd_ms": snappedf(sd, 0.1)}
+
+## How the cloud names a subject: shared copies by their owner's ids, own ones by theirs (owner 0 = me).
+func learning_ref(subject: Subject) -> Dictionary:
+	if subject.is_shared_copy(): return {"owner_id": subject.cloud_owner_id, "subject_id": subject.cloud_subject_id}
+	return {"owner_id": 0, "subject_id": subject.id}
+
+## Where the learner stands in a subject: how many questions reached each band.
+func subject_progress(subject: Subject) -> Dictionary:
+	var out = learning_ref(subject)
+	var counts = {4: 0, 7: 0, 9: 0, 11: 0}
+	var questions = subject.get_questions().filter(func (q): return q != null)
+	for q in questions:
+		for band in counts:
+			if q.experience_level >= band: counts[band] += 1
+	out.merge({"title": subject.title, "questions": questions.size(), "level": subject.level, "experience": subject.experience,
+		"at_4": counts[4], "at_7": counts[7], "at_9": counts[9], "at_11": counts[11]})
+	return out
+
+static func text_length(value) -> int:
+	if value is String: return value.length()
+	if value is Array || value is PackedStringArray:
+		var n = 0
+		for v in value: n += text_length(v)
+		return n
+	if value is Dictionary:
+		var n = 0
+		for v in value.values(): n += text_length(v)
+		return n
+	return 0
+
+func report_quiz(quiz: Quiz, grade: float, questions: int, right: int) -> void:
+	var subject = quiz.get_subject()
+	if subject == null || questions <= 0: return
+	var answer_chars = 0
+	for q in quiz.get_questions():
+		if q != null: answer_chars += text_length(q.attempt)
+	var data = typing_stats()
+	data.merge({"questions": questions, "correct": right, "grade": snappedf(grade, 0.01), "level": quiz.level,
+		"duration_ms": int(maxf(quiz.end_time - quiz.start_time, 0.0) * 1000.0), "answer_chars": answer_chars,
+		"handwriting": self.data.handwriting()})
+	var ref = learning_ref(subject)
+	var event = {"kind": "quiz_finished", "owner_id": ref.owner_id, "subject_id": ref.subject_id, "data": data,
+		"client_at": Time.get_unix_time_from_system(), "day": Time.get_date_string_from_system()}
+	send_learning([event], [subject_progress(subject)])
+
+## Sends events (plus any that waited offline) and progress. Shows what got unlocked.
+func send_learning(events: Array, progress: Array) -> void:
+	var waiting: Array = []
+	if FileAccess.file_exists(LEARNING_QUEUE):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(LEARNING_QUEUE))
+		if parsed is Array: waiting = parsed
+	waiting.append_array(events)
+	var res = await Cloud.request("/api/learning/report", HTTPClient.METHOD_POST, {"events": waiting.slice(0, 50), "progress": progress}, PackedStringArray(), 20.0)
+	if res.ok:
+		waiting = waiting.slice(50)
+		for a in res.json.get("unlocked", []):
+			toast("Achievement unlocked: %s%s · %d pts" % [a.title, (" (%s)" % a.subject_title) if a.get("subject_title") else "", int(a.points)])
+			await get_tree().create_timer(BACK_AGAIN_SECONDS + 0.3).timeout
+	# Whatever didn't go out waits for next time (the server only refuses what it can't use).
+	var f = FileAccess.open(LEARNING_QUEUE, FileAccess.WRITE)
+	f.store_string(JSON.stringify(waiting.slice(-500)))
+	f.close()
+
+## Once per launch: every subject's standing (and anything queued while offline).
+func report_all_progress() -> void:
+	var progress = []
+	for subject in data.get_subjects():
+		if subject != null && subject.size() > 0: progress.push_back(subject_progress(subject))
+	await send_learning([], progress)
 
 # ==============================================================================
 # PRESENCE — tells friends this learner is around, and what they're doing (the server shows the
@@ -137,6 +234,9 @@ func start_heartbeat() -> void:
 	var acc = await Cloud.account()
 	if acc.ok: cloud_settings = acc.info.get("settings", {})
 	heartbeat()
+	if acc.ok:
+		await get_tree().create_timer(8.0).timeout
+		report_all_progress()
 
 ## "Quiz: Biology", "Writing questions"… for friends; and Do Not Disturb during quizzes when asked.
 func current_activity() -> Dictionary:

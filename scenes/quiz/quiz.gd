@@ -520,6 +520,7 @@ func _on_button_pressed() -> void:
 	quiz.saved_grade = grade
 	save_fields()
 	quiz.save()
+	Main.report_quiz(quiz, grade, questions_corrected, questions_right)
 	if quiz.is_in_journey():
 		var journey = Main.data.get_journey(quiz.journey_id)
 		if journey != null: journey.record(quiz, grade)
@@ -562,9 +563,15 @@ func _on_button_pressed() -> void:
 # ==============================================================================
 var bgm_volume:= 0.0
 
+## How the last correction went, for the learning report.
+var questions_corrected:= 0
+var questions_right:= 0
+
 func correct_all() -> float:
 	await fade_out_music()
 	var grade = 0.0
+	questions_corrected = 0
+	questions_right = 0
 	show_grade(0.0)
 	var worth = question_points()
 	for child in $ScrollC/Elements/Attempts.get_children():
@@ -572,6 +579,8 @@ func correct_all() -> float:
 		await scroll_to(child)
 		var outcome: Dictionary = await child.correct(worth.get(child, -1.0))
 		var points = worth.get(child, 0.0) * outcome.get("fraction", 1.0 if outcome["right"] else 0.0)
+		questions_corrected += 1
+		if outcome["right"]: questions_right += 1
 		await child.write_score(points)
 		grade += points
 		show_grade(maxf(grade, 0.0))
