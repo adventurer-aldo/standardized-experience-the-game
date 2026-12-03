@@ -948,9 +948,18 @@ func pull_changes() -> void:
 			if m.ok: decks += int(m.decks)
 		var formats = await QuizFormat.sync_from_cloud()
 		say("Learning material: %d decks. Quiz formats: %s." % [decks, str(formats.count) if formats.ok else "couldn't get them"], UI.SUCCESS)
+	# Someone else's subjects: refreshed by themselves unless the learner turned "Update
+	# automatically" off on the website. Followed subjects come down the first time too. The
+	# learner's own levels and progress always stay (download_shared keeps them).
+	var held = 0
 	for s in shared_subjects:
-		if shared_copy_of(int(s.owner_id), int(s.local_id)) != null:
+		var copy = shared_copy_of(int(s.owner_id), int(s.local_id))
+		if !bool(s.get("auto_update", true)):
+			if copy != null: held += 1
+			continue
+		if copy != null || str(s.get("role", "")) == "viewer":
 			await download_shared(int(s.owner_id), int(s.local_id))
+	if held: say("  %d shared subject%s not updated (automatic updates are off on the website; tick them under the cloud to download)." % [held, "" if held == 1 else "s"])
 	finish("Up to date.")
 	await refresh_all()
 

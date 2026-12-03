@@ -5,19 +5,24 @@ extends RefCounted
 ## copy of each subject's decks and their images so they open offline, encrypted like shared
 ## subjects (SecureStore's key) — they're someone's work, not files to copy out.
 ##
-## A deck: {id, title, tags, pages: [{id, blocks: [{type, …}]}], seen: {last_page, finished}}.
+## A deck: {id, title, tags, pages: [{id, blocks: [{type, …}], questions?: [question ids]}], seen: {last_page, finished}}.
 ## Block types: heading (text, level 1-3), paragraph (text), list (items, ordered), image
 ## (file_id, caption, full), callout (text, tone info/tip/warning), quote (text, cite), divider.
 ##
 ## Seen: which decks the learner went through, here or on the website. "Only quiz what I've read"
-## (Data.quiz_seen_only) leaves out questions whose tags belong only to decks not read yet.
+## (Data.quiz_seen_only for every subject, or the subject's own setting from the website) leaves
+## out questions linked to pages not reached yet, or tagged like decks not finished yet.
 
 const DIR = "user://material/"
 const SEEN_FILE = DIR + "seen.json"
+## The learner's own settings per subject, as set on the website: {"subject id": {seen_only, auto_update}}.
+const PREFS_FILE = DIR + "prefs.json"
 
 static var _decks: Dictionary = {} # subject id -> Array (cached in memory)
 static var _seen: Dictionary = {}  # "subject id" -> {"deck id": {last_page, finished}}
 static var _seen_loaded:= false
+static var _prefs: Dictionary = {}
+static var _prefs_loaded:= false
 
 static func subject_dir(subject_id: int) -> String:
 	return DIR + str(subject_id).lpad(10, "0") + "/"
@@ -104,6 +109,8 @@ static func download(subject: Subject) -> Dictionary:
 			DirAccess.remove_absolute(subject_dir(subject.id) + file)
 	_decks[subject.id] = list
 	_save_seen()
+	var prefs = res.json.get("prefs")
+	if prefs is Dictionary: set_prefs(subject.id, prefs)
 	return {"ok": true, "decks": list.size(), "images": fetched}
 
 ## Forgets a subject's material (when the subject goes).
@@ -149,6 +156,47 @@ static func mark_seen(subject: Subject, deck: Dictionary, page: int) -> void:
 	if Cloud.auth_header().is_empty(): return
 	Cloud.send(cloud_path(subject, "decks/%d/seen" % int(deck.id)), HTTPClient.METHOD_POST, {"page": page, "finished": finished})
 
+# ==============================================================================
+# PREFS — the learner's settings for a subject (made on the website, kept here for offline)
+# ==============================================================================
+static func _load_prefs() -> void:
+	if _prefs_loaded: return
+	_prefs_loaded = true
+	if !FileAccess.file_exists(PREFS_FILE): return
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(PREFS_FILE))
+	if parsed is Dictionary: _prefs = parsed
+
+static func set_prefs(subject_id: int, prefs: Dictionary) -> void:
+	_load_prefs()
+	_prefs[str(subject_id)] = {"seen_only": bool(prefs.get("seen_only", false)), "auto_update": bool(prefs.get("auto_update", true))}
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var f = FileAccess.open(PREFS_FILE, FileAccess.WRITE)
+	if f == null: return
+	f.store_string(JSON.stringify(_prefs))
+	f.close()
+
+## Whether quizzes on this subject only ask what was read (the subject's own setting).
+static func seen_only(subject_id: int) -> bool:
+	_load_prefs()
+	return bool(_prefs.get(str(subject_id), {}).get("seen_only", false))
+
+## Question ids linked to pages reached, and to any page at all, for one subject.
+static func question_sets(subject_id: int) -> Array:
+	var reached = {}
+	var linked = {}
+	for deck in decks(subject_id):
+		var seen = seen_of(subject_id, int(deck.id))
+		var finished = bool(seen.get("finished", false))
+		var last = int(seen.get("last_page", -1)) if !seen.is_empty() else -1
+		var pages: Array = deck.get("pages", [])
+		for i in pages.size():
+			var page = pages[i]
+			if !(page is Dictionary): continue
+			for id in page.get("questions", []):
+				linked[int(id)] = true
+				if finished || i <= last: reached[int(id)] = true
+	return [reached, linked]
+
 ## Tags of decks finished, and tags of every deck, for one subject.
 static func tag_sets(subject_id: int) -> Array:
 	var read = {}
@@ -161,16 +209,20 @@ static func tag_sets(subject_id: int) -> Array:
 			if done: read[tag] = true
 	return [read, all]
 
-## Questions the learner may be asked when only quizzing on what they've read: a question tagged
-## like some deck is asked only once one of those decks has been read; untagged questions, and
-## questions no deck covers, are always fair game.
+## Questions the learner may be asked when only quizzing on what they've read: a question linked
+## to pages is asked once one of those pages was reached; one tagged like some deck once one of
+## those decks was finished; questions no page or deck covers are always fair game.
 static func filter_seen(subject_id: int, questions: Array) -> Array:
 	if !has_material(subject_id): return questions
 	var sets = tag_sets(subject_id)
 	var read: Dictionary = sets[0]
 	var all: Dictionary = sets[1]
+	var ids = question_sets(subject_id)
+	var reached: Dictionary = ids[0]
+	var linked: Dictionary = ids[1]
 	return questions.filter(func (q):
-		var covered = false
+		if reached.has(q.id): return true
+		var covered = linked.has(q.id)
 		for t in q.tags:
 			var tag = str(t).to_lower()
 			if read.has(tag): return true

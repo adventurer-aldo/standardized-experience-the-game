@@ -287,8 +287,8 @@ func get_filtered_questions(block_unsolved_parents:= true) -> Array[Question]:
 	res = res.filter(func (question: Question): return !question.get_quiz_types().is_empty())
 	# Filter based on not being in the leveling queue
 	res = res.filter(func (question: Question): return !question.is_level_up_queued)
-	# Only what the learner has read (freestyle, when they ask for it).
-	if Main.data.quiz_seen_only && !is_in_journey():
+	# Only what the learner has read (freestyle, when they ask for it: everywhere, or for this subject).
+	if (Main.data.quiz_seen_only || LearningMaterial.seen_only(subject_id)) && !is_in_journey():
 		res.assign(LearningMaterial.filter_seen(subject_id, res))
 	return res
 
