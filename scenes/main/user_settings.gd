@@ -87,6 +87,23 @@ static func open(parent: Node) -> Modal:
 	hide_fields.text = "Hide the fill-in fields on quizzes (Name, Student number...)"
 	hide_fields.button_pressed = data.hide_quiz_fields
 	body.add_child(hide_fields)
+	# The sheet's look for freestyle quizzes: the built-in ones and those made on the website.
+	var format_row = HFlowContainer.new()
+	format_row.add_theme_constant_override("h_separation", UI.GAP_S)
+	format_row.add_child(UI.label("Quiz sheet", 15))
+	var format_pick = OptionButton.new()
+	var format_choices = QuizFormat.choices()
+	for i in format_choices.size():
+		format_pick.add_item(format_choices[i][1])
+		format_pick.set_item_metadata(i, format_choices[i][0])
+		if format_choices[i][0] == data.quiz_format: format_pick.select(i)
+	format_row.add_child(format_pick)
+	format_row.add_child(UI.label("Make your own on the website (Quiz formats); they arrive when you sync.", 13, UI.MUTED))
+	body.add_child(format_row)
+	var seen_only = CheckBox.new()
+	seen_only.text = "Only quiz on what I've read (subjects with learning material: skip questions about decks not read yet)"
+	seen_only.button_pressed = data.quiz_seen_only
+	body.add_child(seen_only)
 	var type_icons = CheckBox.new()
 	type_icons.text = "Show a faint icon of the question's type after each question on quizzes"
 	type_icons.button_pressed = data.question_type_icons
@@ -250,6 +267,8 @@ static func open(parent: Node) -> Modal:
 		data.first_name = first.text.strip_edges()
 		data.last_name = last.text.strip_edges()
 		data.hide_quiz_fields = hide_fields.button_pressed
+		if format_pick.selected >= 0: data.quiz_format = str(format_pick.get_item_metadata(format_pick.selected))
+		data.quiz_seen_only = seen_only.button_pressed
 		data.question_type_icons = type_icons.button_pressed
 		data.weighted_grades = weighted.button_pressed
 		data.show_question_weights = show_weights.button_pressed

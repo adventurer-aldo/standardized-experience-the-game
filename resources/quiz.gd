@@ -54,6 +54,7 @@ static func make(subject_id: int, quiz_level: int, options:= {}) -> Quiz:
 	quiz.level = quiz_level
 	for key in options: quiz.set(key, options[key])
 	if quiz.is_in_journey() && !options.has("format"): quiz.format = "exam_sheet"
+	elif !options.has("format"): quiz.format = Main.data.quiz_format
 	if quiz.get_subject() == null: return null
 	if !quiz.is_extraordinary() && quiz.get_filtered_questions(!quiz.is_in_journey()).is_empty(): return null
 	quiz.id = Main.data.next_quiz_id()
@@ -286,6 +287,9 @@ func get_filtered_questions(block_unsolved_parents:= true) -> Array[Question]:
 	res = res.filter(func (question: Question): return !question.get_quiz_types().is_empty())
 	# Filter based on not being in the leveling queue
 	res = res.filter(func (question: Question): return !question.is_level_up_queued)
+	# Only what the learner has read (freestyle, when they ask for it).
+	if Main.data.quiz_seen_only && !is_in_journey():
+		res.assign(LearningMaterial.filter_seen(subject_id, res))
 	return res
 
 func get_ambush_questions() -> Array[Question]:

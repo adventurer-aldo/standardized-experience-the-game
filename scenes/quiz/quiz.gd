@@ -374,15 +374,22 @@ func apply_format() -> void:
 		for child in box.get_children():
 			if child.has_meta("formatted"): child.queue_free()
 			else: child.hide()
-	for line in format.header_lines:
-		$ScrollC/Elements/Header.add_child(make_format_line(line))
 	field_edits = {}
-	for field in format.fields:
-		# Hidden by the user's choice, unless something was already written there.
-		if Main.data.hide_quiz_fields && str(quiz.field_values.get(field, "")).is_empty(): continue
-		$ScrollC/Elements/Header.add_child(make_field(field))
-	for line in format.footer_lines:
-		$ScrollC/Elements/Footer.add_child(make_format_line(line))
+	for line in format.header_lines: add_format_line($ScrollC/Elements/Header, line)
+	for field in format.fields: add_format_line($ScrollC/Elements/Header, "field: " + field)
+	for line in format.footer_lines: add_format_line($ScrollC/Elements/Footer, line)
+
+## One line of the format; "field:" lines are blanks to write in.
+func add_format_line(box: Control, line: String) -> void:
+	var parsed = QuizFormat.parse(line)
+	if parsed[0] != "field":
+		box.add_child(make_format_line(line))
+		return
+	var field: String = parsed[1]
+	# Hidden by the user's choice, unless something was already written there.
+	if field.is_empty() || field_edits.has(field): return
+	if Main.data.hide_quiz_fields && str(quiz.field_values.get(field, "")).is_empty(): return
+	box.add_child(make_field(field))
 
 func make_format_line(line: String) -> Control:
 	var parsed = QuizFormat.parse(line)

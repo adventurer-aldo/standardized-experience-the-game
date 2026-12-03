@@ -7,12 +7,16 @@ class_name QuizFormat
 ## with the quiz (Quiz.field_values).
 ##
 ## Kinds: small, text, heading, title (font sizes, small to big), pair ("left | right", like
-## "Examination Time: | {start} — {end}"), emblem (the school emblem, no text), bar (a rule).
+## "Examination Time: | {start} — {end}"), emblem (the school emblem, no text), bar (a rule),
+## field ("field: Name" — a blank the player writes in, anywhere in the header or footer).
 ## Placeholders: {subject} {level} {school} {year} {date} {start} {end} {duration} {questions}
 ##   {quiz_id} {journey_id} {journey_stage}
-## Formats live in res://resources/quiz_formats/<name>.tres.
+## Built-in formats live in res://resources/quiz_formats/<name>.tres; the learner's own, made on
+## the website's format maker, are downloaded into user://quiz_formats/ (see sync_from_cloud) and
+## win over a built-in one of the same name.
 
 const DIR = "res://resources/quiz_formats/"
+const USER_DIR = "user://quiz_formats/"
 const DEFAULT = "standard"
 
 @export var title:= "Standard"
@@ -23,21 +27,71 @@ const DEFAULT = "standard"
 
 static func find(format_name: String) -> QuizFormat:
 	for candidate in [format_name, DEFAULT]:
-		var path = DIR + candidate + ".tres"
-		if ResourceLoader.exists(path): return load(path) as QuizFormat
+		if candidate.is_empty(): continue
+		for dir in [USER_DIR, DIR]:
+			var path = dir + candidate + ".tres"
+			if ResourceLoader.exists(path): return ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) as QuizFormat
 	return QuizFormat.new()
 
 static func list_names() -> PackedStringArray:
 	var names: PackedStringArray = []
-	for file in DirAccess.get_files_at(DIR):
-		file = file.trim_suffix(".remap")
-		if file.get_extension() == "tres": names.push_back(file.get_basename())
+	for dir in [DIR, USER_DIR]:
+		for file in DirAccess.get_files_at(dir):
+			file = file.trim_suffix(".remap")
+			if file.get_extension() == "tres" && !names.has(file.get_basename()): names.push_back(file.get_basename())
 	return names
+
+## [[name, title], …] for a picker: built-in first, then the learner's own.
+static func choices() -> Array:
+	var out = []
+	for name in list_names():
+		var format = find(name)
+		var own = FileAccess.file_exists(USER_DIR + name + ".tres")
+		out.push_back([name, format.title + (" (yours)" if own else "")])
+	return out
+
+## A format from the website's blocks: everything before the one "questions" block is the
+## header, everything after it the footer.
+static func from_blocks(format_title: String, blocks: Array) -> QuizFormat:
+	var format = QuizFormat.new()
+	format.title = format_title
+	var footer = false
+	for b in blocks:
+		if !(b is Dictionary): continue
+		var line = ""
+		match str(b.get("type", "")):
+			"questions":
+				footer = true
+				continue
+			"small", "text", "heading", "title": line = "%s: %s" % [b.type, str(b.get("text", ""))]
+			"pair": line = "pair: %s | %s" % [str(b.get("left", "")), str(b.get("right", ""))]
+			"field": line = "field: " + str(b.get("label", ""))
+			"emblem", "bar": line = b.type + ":"
+			_: continue
+		if footer: format.footer_lines.push_back(line)
+		else: format.header_lines.push_back(line)
+	return format
+
+## Downloads the learner's formats. Their own formats on this device are replaced by what the
+## cloud has (formats deleted on the website go). {ok, error?, count}.
+static func sync_from_cloud() -> Dictionary:
+	var res = await Cloud.request("/api/formats", HTTPClient.METHOD_GET, null, PackedStringArray(), 20.0)
+	if !res.ok || !(res.json is Dictionary): return {"ok": false, "error": res.get("error", "no answer")}
+	DirAccess.make_dir_recursive_absolute(USER_DIR)
+	var keep = {}
+	for f in res.json.get("formats", []):
+		var name = str(f.get("name", "")).validate_filename()
+		if name.is_empty(): continue
+		keep[name] = true
+		ResourceSaver.save(from_blocks(str(f.get("title", name)), f.get("blocks", [])), USER_DIR + name + ".tres")
+	for file in DirAccess.get_files_at(USER_DIR):
+		if file.get_extension() == "tres" && !keep.has(file.get_basename()): DirAccess.remove_absolute(USER_DIR + file)
+	return {"ok": true, "count": keep.size()}
 
 ## Splits "kind: text" (a line without a known kind is plain text).
 static func parse(line: String) -> Array:
 	var kind = line.get_slice(":", 0).strip_edges()
-	if kind in ["small", "text", "heading", "title", "pair", "emblem", "bar"]:
+	if kind in ["small", "text", "heading", "title", "pair", "emblem", "bar", "field"]:
 		return [kind, line.substr(line.find(":") + 1).strip_edges()]
 	return ["text", line]
 

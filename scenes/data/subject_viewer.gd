@@ -53,6 +53,7 @@ func build() -> void:
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	heading.add_child(subtitle)
 	bar.add_child(heading)
+	bar.add_child(UI.button("Read" if LearningMaterial.has_material(subject_id) else "Material", open_material, UI.Kind.SECONDARY))
 	if subject.is_maintained_here():
 		bar.add_child(UI.button("Edit", open_editor, UI.Kind.PRIMARY))
 	if subject.cloud_allow_local:
@@ -195,6 +196,12 @@ func open_editor() -> void:
 	editor.title = subject.title
 	get_parent().add_child(editor)
 	queue_free()
+
+## The subject's decks to read (downloaded with the subject; "Update" there gets the latest).
+func open_material() -> void:
+	var viewer = load("res://scenes/data/material_viewer.gd").new()
+	viewer.subject_id = subject_id
+	get_parent().add_child(viewer)
 
 ## Back (its button, or the system Back).
 func go_back() -> void:

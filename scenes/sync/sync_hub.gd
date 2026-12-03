@@ -870,8 +870,9 @@ func download_shared(owner: int, sid: int) -> void:
 	subject.cloud_media_map = map
 	subject.save(false)
 	subject.update_experience()
-	say("  %s: %s, %d questions, %d media%s." % [subject.title, "downloaded" if fresh else "updated", seen.size(), got,
-		(", %d removed" % removed) if removed else ""], UI.SUCCESS)
+	var material = await LearningMaterial.download(subject)
+	say("  %s: %s, %d questions, %d media%s%s." % [subject.title, "downloaded" if fresh else "updated", seen.size(), got,
+		(", %d removed" % removed) if removed else "", (", %d decks to read" % material.decks) if material.ok && material.decks > 0 else ""], UI.SUCCESS)
 
 ## Someone else's subject becomes this learner's own: plain files, editable, sendable to their
 ## own library. Only if the owner allows it (asked fresh from the server, so a lock set since the
@@ -911,6 +912,7 @@ func pull_changes() -> void:
 				var gone = local_subject(int(dict.local_id))
 				if gone != null:
 					for file in DirAccess.get_files_at(gone.get_dir_path()): DirAccess.remove_absolute(gone.get_dir_path() + "/" + file)
+					LearningMaterial.remove(gone.id)
 					gone.erase()
 					say("  Subject “%s” was deleted in the cloud, so it's gone here too." % gone.title)
 					deleted += 1
@@ -938,6 +940,14 @@ func pull_changes() -> void:
 		Main.data.last_sync_time = float(res.json.server_time)
 		Main.data.save()
 		say("Your library: %d changed, %d deleted, %d media fetched." % [changed, deleted, got], UI.SUCCESS)
+		# Learning material of your own subjects, and your quiz formats.
+		var decks = 0
+		for subject in Main.data.get_subjects():
+			if subject == null || subject.is_shared_copy(): continue
+			var m = await LearningMaterial.download(subject)
+			if m.ok: decks += int(m.decks)
+		var formats = await QuizFormat.sync_from_cloud()
+		say("Learning material: %d decks. Quiz formats: %s." % [decks, str(formats.count) if formats.ok else "couldn't get them"], UI.SUCCESS)
 	for s in shared_subjects:
 		if shared_copy_of(int(s.owner_id), int(s.local_id)) != null:
 			await download_shared(int(s.owner_id), int(s.local_id))

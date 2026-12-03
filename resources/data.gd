@@ -90,6 +90,10 @@ extends Resource
 ## Question editor: a new question starts with the last saved question's media ("Use from last
 ## question"), until turned off. Kept between sessions.
 @export var reuse_question_media:= false
+## The quiz sheet's look for freestyle quizzes (a QuizFormat name: built-in or made on the website).
+@export var quiz_format:= "standard"
+## Freestyle quizzes leave out questions about learning material not read yet (LearningMaterial.filter_seen).
+@export var quiz_seen_only:= false
 
 enum {NORMAL = 0, RED = 1, GREEN = 2, BLUE = 3}
 enum WritingStyle {HANDWRITING = 0, LEGACY = 1}

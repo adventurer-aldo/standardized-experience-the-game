@@ -34,6 +34,27 @@ func refresh() -> void:
 	set_progress(amount_of_questions * int_level, subject.experience)
 	set_bookmark(subject.is_journey_eligible)
 	show_look(subject)
+	show_material_button()
+
+## "Read" appears when the subject has learning material (decks made on the website).
+func show_material_button() -> void:
+	var quick = get_node_or_null("M/Elements/Quick")
+	if quick == null: return
+	var has = LearningMaterial.has_material(subject_id)
+	var button = quick.get_node_or_null("Material")
+	if button == null && has:
+		button = UI.button("Read", open_material, UI.Kind.SECONDARY)
+		button.name = "Material"
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		button.tooltip_text = "This subject's learning material"
+		quick.add_child(button)
+	if button != null: button.visible = has
+
+func open_material() -> void:
+	var viewer = load("res://scenes/data/material_viewer.gd").new()
+	viewer.subject_id = subject_id
+	get_tree().current_scene.add_child(viewer)
+	viewer.tree_exited.connect(func (): if is_inside_tree(): refresh())
 
 ## Its icon and colors (see SubjectLook); the phone card's icon tile repaints itself.
 func show_look(subject: Subject) -> void:

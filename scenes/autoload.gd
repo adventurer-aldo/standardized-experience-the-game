@@ -235,6 +235,7 @@ func start_heartbeat() -> void:
 	if acc.ok: cloud_settings = acc.info.get("settings", {})
 	heartbeat()
 	if acc.ok:
+		QuizFormat.sync_from_cloud()
 		await get_tree().create_timer(8.0).timeout
 		report_all_progress()
 
