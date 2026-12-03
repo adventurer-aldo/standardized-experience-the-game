@@ -76,7 +76,10 @@ func set_progress(maximum: int, value: int):
 	$M/Elements/MTitle/VBox/Details/Outline/Experience.value = value
 
 func _on_subject_pressed() -> void:
-	var question_scene = data_question_scene.instantiate()
+	# Someone else's subject opens read-only: its questions can be read, not edited.
+	var subject = Main.data.get_subject(subject_id)
+	var shared = subject != null && subject.is_shared_copy()
+	var question_scene = (load("res://scenes/data/subject_viewer.tscn") if shared else data_question_scene).instantiate()
 	question_scene.subject_id = subject_id
 	question_scene.title = $M/Elements/Quick/MTitle/M/Name/Title.text
 	# Opened over the whole Library screen; the card catches up when it closes.

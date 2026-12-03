@@ -135,3 +135,23 @@ static func secure_existing() -> void:
 		if subject == null || !subject.is_shared_copy(): continue
 		var plain = Array(DirAccess.get_files_at(subject.get_dir_path())).any(func (f): return f.get_extension() == "tres")
 		if plain: encrypt_subject_files(subject)
+
+# ==============================================================================
+# MAKE LOCAL — someone else's subject becomes this learner's own (local ownership)
+# ==============================================================================
+## {ok, error?, questions}. Asks the owner's current choice when online; offline, goes by what
+## the subject said when it was downloaded.
+static func make_local(subject: Subject) -> Dictionary:
+	if !subject.is_shared_copy(): return {"ok": false, "error": "it's already yours"}
+	var allowed = subject.cloud_allow_local
+	var res = await Cloud.request("/api/subjects/%d?owner=%d" % [subject.cloud_subject_id, subject.cloud_owner_id], HTTPClient.METHOD_GET, null, PackedStringArray(), 10.0)
+	if res.ok && res.json is Dictionary: allowed = bool(res.json.get("allow_local", allowed))
+	if !allowed: return {"ok": false, "error": "its owner keeps it from being made local"}
+	subject.origin_owner_id = subject.cloud_owner_id
+	subject.origin_subject_id = subject.cloud_subject_id
+	subject.made_local_at = Time.get_unix_time_from_system()
+	subject.cloud_owner_id = 0
+	subject.cloud_subject_id = 0
+	subject.cloud_media_map = {}
+	subject.save(false)
+	return {"ok": true, "questions": decrypt_subject_files(subject)}

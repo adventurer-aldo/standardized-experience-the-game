@@ -367,7 +367,7 @@ func fill_local() -> void:
 		header.set_custom_color(0, UI.PRIMARY)
 		for subject in shared_copies:
 			var info = shared_subjects.filter(func (x): return int(x.owner_id) == subject.cloud_owner_id && int(x.local_id) == subject.cloud_subject_id)
-			var allowed = info.is_empty() || int(info[0].get("allow_local", 1)) == 1
+			var allowed = int(info[0].get("allow_local", 1)) == 1 if !info.is_empty() else subject.cloud_allow_local
 			var row = add_row(local_tree, header, "%s  (%d)" % [subject.title, subject.size()], "can make local" if allowed else "locked by owner",
 				{"kind": "shared_copy", "id": subject.id},
 				"Someone else's subject, kept encrypted on this device. " + ("Tick it and press Make local to keep it as your own." if allowed else "Its owner keeps it from being made local."),
@@ -827,6 +827,9 @@ func download_shared(owner: int, sid: int) -> void:
 	subject.id = local_id
 	subject.cloud_owner_id = owner
 	subject.cloud_subject_id = sid
+	subject.cloud_allow_local = bool(archive.get("allow_local", true))
+	var listed = shared_subjects.filter(func (x): return int(x.owner_id) == owner && int(x.local_id) == sid)
+	if !listed.is_empty(): subject.cloud_owner_name = str(listed[0].owner_name)
 	subject.save(false)
 
 	# Their media ids -> ours (new ids the first time; the same ones after).
@@ -880,22 +883,9 @@ func make_local_selected() -> void:
 	if !begin(): return
 	for item in picked:
 		var subject: Subject = Main.data.get_subject(int(item.get_metadata(0).id))
-		var res = await Cloud.request("/api/subjects/%d?owner=%d" % [subject.cloud_subject_id, subject.cloud_owner_id])
-		if !res.ok:
-			say("  %s: couldn't check with its owner (%s). Making a subject local needs a connection." % [subject.title, res.error], UI.DANGER)
-			continue
-		if !res.json.get("allow_local", true):
-			say("  %s: its owner keeps it from being made local." % subject.title, UI.DANGER)
-			continue
-		subject.origin_owner_id = subject.cloud_owner_id
-		subject.origin_subject_id = subject.cloud_subject_id
-		subject.made_local_at = Time.get_unix_time_from_system()
-		subject.cloud_owner_id = 0
-		subject.cloud_subject_id = 0
-		subject.cloud_media_map = {}
-		subject.save(false)
-		var count = SecureStore.decrypt_subject_files(subject)
-		say("  %s is yours now (%d questions). It no longer updates from its owner." % [subject.title, count], UI.SUCCESS)
+		var res = await SecureStore.make_local(subject)
+		if res.ok: say("  %s is yours now (%d questions). It no longer updates from its owner." % [subject.title, res.questions], UI.SUCCESS)
+		else: say("  %s: %s." % [subject.title, res.error], UI.DANGER)
 	finish("")
 	await refresh_all()
 
